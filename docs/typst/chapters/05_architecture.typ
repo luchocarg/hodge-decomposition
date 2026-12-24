@@ -57,7 +57,7 @@ hodge-decomposition/
 == Module Responsibilities
 
 #table(
-  columns: (auto, 1fr, auto),
+  columns: (28%, 48%, 24%),
   [Module], [Responsibility], [Status / Track],
   [`Hodge`], [Public library re-export facade.], [In `main`],
   [`Hodge.Domain.Types`], [Strict domain types (`NodeIdentifier`, `EdgeIdentifier`, `InternalEdge`, `ComputationalGraph`, triangles, diagnostics, results).], [In `main` (extended in `feat/pcg-solver`)],

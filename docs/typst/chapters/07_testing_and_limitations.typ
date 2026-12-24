@@ -13,7 +13,7 @@ The test runner in `test/Spec.hs` must collect the `Result` of every QuickCheck 
 Random connected graphs $G = (V, E, f, w) tilde Psi(theta)$ are parameterized by node bounds, edge density $rho in [0, 1]$, flow range, and positive weight range, constructed as a random spanning skeleton plus cycle noise edges. Every generated connected graph satisfies five formal axioms:
 
 #table(
-  columns: (auto, 1fr, auto),
+  columns: (24%, 46%, 30%),
   [Axiom], [Formal Statement], [Property],
   [I. Non-Triviality], [$|V| >= 2$], [`prop_nonTrivial`],
   [II. Referential Integrity], [$forall (u, v) in E ==> u in V and v in V$], [`prop_edgesAreValid`],
@@ -29,14 +29,14 @@ Additional generators for `0.2.0.0` produce weighted graphs, larger graphs ($n i
 In `0.1.0.0`, several tests checked identities that held by construction (`reversibility` and `gradientConsistency`). Version `0.2.0.0` retains those as regression checks and adds independent solver-verifying invariants (all verified to relative tolerance $epsilon = 10^(-8)$):
 
 #table(
-  columns: (auto, 1fr, auto),
+  columns: (23%, 55%, 22%),
   [Invariant], [Mathematical Check], [Target Spec],
   [Mass Conservation], [$abs(sum_(u in C) (d_0^* f)_u) < epsilon$ per connected component $C$], [`GaussSpec`],
   [Poisson Residual], [$norm(L_0 phi - d_0^* f)_infinity < epsilon dot max(1, norm(d_0^* f)_infinity)$], [`LinearSolverSpec`, `PotentialSpec`],
   [Zero-Mean Gauge], [$abs(sum_(u in C) phi_u) < epsilon$ for every component $C$], [`PotentialSpec`],
   [Curl Residual], [$norm(L_2 psi - d_1 f)_infinity < epsilon dot max(1, norm(d_1 f)_infinity)$], [`StokesSpec`],
   [Three-Term Reconstruction], [$norm(f - (f_"grad" + f_"curl" + f_"harm"))_infinity < epsilon$], [`DecompositionSpec`],
-  [Pairwise $W$-Orthogonality], [$max(abs(angle.l g, c angle.r_w), abs(angle.l g, h angle.r_w), abs(angle.l c, h angle.r_w)) < epsilon dot max(1, norm(f)_w^2)$], [`DecompositionSpec`],
+  [Pairwise $W$-Orthogonality], [$max(|chevron.l g, c chevron.r_w|, |chevron.l g, h chevron.r_w|, |chevron.l c, h chevron.r_w|) < epsilon dot max(1, norm(f)_w^2)$], [`DecompositionSpec`],
   [Pythagorean Energy Law], [$abs(norm(f)_w^2 - (norm(g)_w^2 + norm(c)_w^2 + norm(h)_w^2)) < epsilon dot max(1, norm(f)_w^2)$], [`DecompositionSpec`],
   [Doubly-Free Harmonic], [$norm(d_0^* f_"harm")_infinity < epsilon$ and $norm(d_1 f_"harm")_infinity < epsilon$], [`DecompositionSpec`],
   [HodgeRank Consistency], [$R^2 + eta_"local" + eta_"global" = 1$ (when $norm(Y)_w > 0$)], [`HodgeRankSpec`],
@@ -56,7 +56,7 @@ In `0.1.0.0`, several tests checked identities that held by construction (`rever
 == Standalone Graph Utility Invariants (`Hodge.Graph.*`)
 
 - *Edge conservation:* $|E| = |E_T| + |E_C|$.
-- *Disjoint partition:* $E_T sect E_C = emptyset$.
+- *Disjoint partition:* $E_T inter E_C = emptyset$.
 - *Spanning forest size:* $|E_T| = |V| - k$ where $k$ is the number of connected components (for connected graphs, $|E_T| = |V| - 1$), including correct handling of self-loops after fixing `globalVisited` initialization in `processComponent`.
 - *Tree path reachability and continuity:* for every pair $(u, v)$ in the same component, `findPathInTree` yields a continuous edge chain from $u$ to $v$.
 

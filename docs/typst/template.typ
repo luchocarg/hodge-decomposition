@@ -15,7 +15,7 @@
 
 #let callout(title, bg, stroke-color, body) = block(
   width: 100%,
-  breakable: true,
+  breakable: false,
   fill: bg,
   stroke: (left: 3pt + stroke-color, rest: 0.5pt + border-color),
   radius: (right: 4pt),
@@ -67,7 +67,7 @@
   )
 
   set text(
-    font: ("Linux Libertine", "Liberation Serif", "DejaVu Serif"),
+    font: "Libertinus Serif",
     size: 10.5pt,
     fill: ink,
     lang: "en",
@@ -104,7 +104,7 @@
     stroke: 0.6pt + border-color,
     radius: 4pt,
     inset: 9pt,
-    text(size: 8.5pt, it),
+    text(size: 8pt, it),
   )
 
   show raw.where(block: false): it => box(
@@ -117,9 +117,11 @@
 
   set table(
     stroke: 0.5pt + border-color,
-    inset: (x: 8pt, y: 6pt),
+    inset: (x: 7pt, y: 6pt),
     fill: (_, y) => if y == 0 { surface } else { none },
   )
+  show table: set par(justify: false)
+  show table: set text(size: 9pt)
   show table.cell.where(y: 0): strong
 
   // Title Block
@@ -131,9 +133,9 @@
   )[
     #text(size: 10pt, weight: "bold", fill: accent, tracking: 0.08em)[TECHNICAL SPECIFICATION]
     #v(6pt)
-    #text(size: 24pt, weight: "bold", fill: ink)[#title]
+    #text(size: 22pt, weight: "bold", fill: ink, hyphenate: false)[#title]
     #v(6pt)
-    #text(size: 12pt, fill: muted)[#subtitle]
+    #text(size: 11.5pt, fill: muted, hyphenate: false)[#subtitle]
     #v(14pt)
     #text(size: 9.5pt, fill: muted)[
       Version *#version* #h(12pt) | #h(12pt) Target Architecture: Haskell (GHC 9.4) & WebAssembly (WASI Reactor) #h(12pt) | #h(12pt) #date
@@ -141,7 +143,7 @@
   ]
 
   v(1.2cm)
-  outline(title: [Contents], indent: 1.5em, depth: 3)
+  outline(title: [Contents], indent: 1.5em, depth: 2)
   pagebreak()
 
   body

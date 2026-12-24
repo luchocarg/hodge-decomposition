@@ -19,7 +19,7 @@ Every call to `run_decomposition` or `run_hodgerank` returns valid UTF-8 JSON se
 === Machine-Readable Error Codes
 
 #table(
-  columns: (auto, 1fr),
+  columns: (30%, 70%),
   [Error Code], [Trigger Condition],
   [`JSON_DECODE_ERROR`], [Malformed JSON, missing required fields, or incompatible JSON types.],
   [`EMPTY_GRAPH`], [`nodes` (or inferred `items`) is empty.],

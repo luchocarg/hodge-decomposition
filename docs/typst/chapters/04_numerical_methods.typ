@@ -38,8 +38,8 @@ On any connected component $C$ of size $k >= 2$, the weighted Laplacian $L_C = B
 ]
 
 *Verification.* For any $u, v in bold(1)_C^perp$, $P u = u$ and $P v = v$, so
-$ angle.l u, P D^(-1) P v angle.r = angle.l P u, D^(-1) P v angle.r = angle.l u, D^(-1) v angle.r = angle.l P D^(-1) P u, v angle.r, $
-and for any nonzero $u in bold(1)_C^perp$, $angle.l u, P D^(-1) P u angle.r = sum_i u_i^2 / D_(i i) > 0$. Because $r_k in bold(1)_C^perp$ at every iteration (after subtracting the tiny numerical mean of $rho_C$ once at initialization), computing $z_k = P (D^(-1) r_k)$ simply divides each entry by $D_(i i)$ and subtracts its mean. Every iterate automatically satisfies the canonical zero-mean gauge @eq:gauge.
+$ chevron.l u, P D^(-1) P v chevron.r = chevron.l P u, D^(-1) P v chevron.r = chevron.l u, D^(-1) v chevron.r = chevron.l P D^(-1) P u, v chevron.r, $
+and for any nonzero $u in bold(1)_C^perp$, $chevron.l u, P D^(-1) P u chevron.r = sum_i u_i^2 / D_(i i) > 0$. Because $r_k in bold(1)_C^perp$ at every iteration (after subtracting the tiny numerical mean of $rho_C$ once at initialization), computing $z_k = P (D^(-1) r_k)$ simply divides each entry by $D_(i i)$ and subtracts its mean. Every iterate automatically satisfies the canonical zero-mean gauge @eq:gauge.
 
 === Matrix-Free 2-Laplacian and Singular Systems ($K_4$)
 
@@ -50,13 +50,13 @@ When the simplicial complex encloses a 3D void (such as the 4 triangles of a tet
 
 === Algorithm, Stopping Criteria, and Breakdown Guards
 
-Starting from $x_0 = 0$, $r_0 = b$, $z_0 = M^(-1) r_0$, $p_0 = z_0$, $gamma_0 = angle.l r_0, z_0 angle.r$:
-1. Compute $q_k = A p_k$ and $delta_k = angle.l p_k, q_k angle.r$.
+Starting from $x_0 = 0$, $r_0 = b$, $z_0 = M^(-1) r_0$, $p_0 = z_0$, $gamma_0 = chevron.l r_0, z_0 chevron.r$:
+1. Compute $q_k = A p_k$ and $delta_k = chevron.l p_k, q_k chevron.r$.
 2. *Breakdown guard:* if $delta_k <= 10^(-30) norm(p_k)_2^2$, terminate cleanly (search direction has reached the numerical nullspace).
 3. Update $alpha_k = gamma_k / delta_k$, $x_(k+1) = x_k + alpha_k p_k$, $r_(k+1) = r_k - alpha_k q_k$.
 4. *Stopping criterion:* stop with `converged = True` if
    $ norm(r_(k+1))_2 <= "tol" dot max(1, norm(b)_2) quad "or" quad norm(r_(k+1))_infinity <= "tol". $ <eq:pcg-stop>
-5. Compute $z_(k+1) = M^(-1) r_(k+1)$, $gamma_(k+1) = angle.l r_(k+1), z_(k+1) angle.r$, $beta_k = gamma_(k+1) / gamma_k$, and $p_(k+1) = z_(k+1) + beta_k p_k$.
+5. Compute $z_(k+1) = M^(-1) r_(k+1)$, $gamma_(k+1) = chevron.l r_(k+1), z_(k+1) chevron.r$, $beta_k = gamma_(k+1) / gamma_k$, and $p_(k+1) = z_(k+1) + beta_k p_k$.
 6. After termination, recompute the true residual $r_"final" = b - A x$ to report unbiased `residualInf` and `residualL2` in `SolverDiagnostics`.
 
 #remark("Default Parameters")[

@@ -12,10 +12,10 @@ To separate local cyclic circulation from global topological cycles, we promote 
 
 #definition("Cochain Spaces and Weighted Inner Products")[
   Define the finite-dimensional real cochain spaces:
-  - $C^0(K) tilde.equiv RR^n$: scalar functions (potentials / scores) on vertices $V$, equipped with the Euclidean inner product $angle.l phi, eta angle.r_0 = phi^top eta$.
+  - $C^0(K) tilde.equiv RR^n$: scalar functions (potentials / scores) on vertices $V$, equipped with the Euclidean inner product $chevron.l phi, eta chevron.r_0 = phi^top eta$.
   - $C^1(K) tilde.equiv RR^m$: edge flows on oriented edges $E$, equipped with the weighted inner product
-    $ angle.l x, y angle.r_w = sum_(e in E) w_e x_e y_e = x^top W y, quad W = op("diag")(w_1, dots, w_m) > 0. $ <eq:inner-w>
-  - $C^2(K) tilde.equiv RR^t$: scalar 2-cochains (vorticity / curl potentials) on oriented triangles $T$, equipped with $angle.l psi, xi angle.r_2 = psi^top xi$.
+    $ chevron.l x, y chevron.r_w = sum_(e in E) w_e x_e y_e = x^top W y, quad W = op("diag")(w_1, dots, w_m) > 0. $ <eq:inner-w>
+  - $C^2(K) tilde.equiv RR^t$: scalar 2-cochains (vorticity / curl potentials) on oriented triangles $T$, equipped with $chevron.l psi, xi chevron.r_2 = psi^top xi$.
 ]
 
 == Coboundary Operators and Exactness
@@ -45,7 +45,7 @@ $ d_1 d_0 = 0, quad "equivalently" quad op("im")(d_0) subset ker(d_1). $ <eq:exa
 
 == Adjoint Operators and Weighted Hodge Laplacians
 
-Using the weighted inner product @eq:inner-w, the formal adjoints $d_0^* : C^1 -> C^0$ and $d_1^* : C^2 -> C^1$ are uniquely determined by $angle.l d_0 phi, f angle.r_w = angle.l phi, d_0^* f angle.r_0$ and $angle.l d_1 f, psi angle.r_2 = angle.l f, d_1^* psi angle.r_w$:
+Using the weighted inner product in @eq:inner-w, the formal adjoints $d_0^* : C^1 -> C^0$ and $d_1^* : C^2 -> C^1$ are uniquely determined by $chevron.l d_0 phi, f chevron.r_w = chevron.l phi, d_0^* f chevron.r_0$ and $chevron.l d_1 f, psi chevron.r_2 = chevron.l f, d_1^* psi chevron.r_w$:
 
 $ d_0^* = d_0^top W = B W quad ("weighted divergence" op("div")_w), $ <eq:div-w>
 $ d_1^* = W^(-1) d_1^top quad ("weighted coexact / adjoint curl"). $ <eq:curl-adj>
@@ -61,8 +61,8 @@ $ Delta_1 = d_0 d_0^* + d_1^* d_1 = B^top B W + W^(-1) d_1^top d_1 quad ("weight
 == Fundamental Three-Term Orthogonal Decomposition
 
 #theorem("Combinatorial Hodge Decomposition")[
-  With respect to the weighted inner product $angle.l dot, dot angle.r_w$, the edge-flow space $C^1(K)$ decomposes into three mutually orthogonal subspaces:
-  $ C^1(K) = op("im")(d_0) plus.circle_w op("im")(d_1^*) plus.circle_w ker(Delta_1). $ <eq:hodge-subspaces>
+  With respect to the weighted inner product $chevron.l dot, dot chevron.r_w$, the edge-flow space $C^1(K)$ decomposes into three mutually orthogonal subspaces:
+  $ C^1(K) = op("im")(d_0) plus.o_w op("im")(d_1^*) plus.o_w ker(Delta_1). $ <eq:hodge-subspaces>
   Consequently, every flow $f in C^1(K)$ admits a unique orthogonal decomposition
   $ f = f_"grad" + f_"curl" + f_"harm", $ <eq:hodge-decomp>
   where:
@@ -70,13 +70,13 @@ $ Delta_1 = d_0 d_0^* + d_1^* d_1 = B^top B W + W^(-1) d_1^top d_1 quad ("weight
      $ L_0 phi = d_0^* f. $ <eq:poisson>
   2. $f_"curl" = d_1^* psi = W^(-1) d_1^top psi in op("im")(d_1^*)$ is the *curl (coexact / local cyclic)* component, obtained by solving the 2-Laplacian equation
      $ L_2 psi = d_1 f. $ <eq:curl-eq>
-  3. $f_"harm" = f - f_"grad" - f_"curl" in ker(Delta_1) = ker(d_0^*) sect ker(d_1)$ is the *harmonic* component, simultaneously divergence-free ($d_0^* f_"harm" = 0$) and curl-free on all triangles ($d_1 f_"harm" = 0$).
+  3. $f_"harm" = f - f_"grad" - f_"curl" in ker(Delta_1) = ker(d_0^*) inter ker(d_1)$ is the *harmonic* component, simultaneously divergence-free ($d_0^* f_"harm" = 0$) and curl-free on all triangles ($d_1 f_"harm" = 0$).
 ]
 
 *Proof sketch of orthogonality and energy conservation.*
 First, for any $phi in C^0$ and $psi in C^2$,
-$ angle.l d_0 phi, d_1^* psi angle.r_w = (d_0 phi)^top W (W^(-1) d_1^top psi) = phi^top (d_1 d_0)^top psi = 0 $
-by exactness @eq:exactness. Second, because $phi$ solves @eq:poisson, $d_0^* (f - f_"grad") = d_0^* f - L_0 phi = 0$, and because $d_0^* d_1^* = (d_1 d_0)^* = 0$, we have $d_0^* f_"harm" = 0$, so $angle.l f_"grad", f_"harm" angle.r_w = angle.l phi, d_0^* f_"harm" angle.r_0 = 0$. Third, because $psi$ solves @eq:curl-eq and $d_1 f_"grad" = 0$, we have $d_1 f_"harm" = d_1 f - L_2 psi = 0$, so $angle.l f_"curl", f_"harm" angle.r_w = angle.l psi, d_1 f_"harm" angle.r_2 = 0$. By pairwise orthogonality, the weighted squared norm satisfies the *Pythagorean Energy Law*:
+$ chevron.l d_0 phi, d_1^* psi chevron.r_w = (d_0 phi)^top W (W^(-1) d_1^top psi) = phi^top (d_1 d_0)^top psi = 0 $
+by exactness @eq:exactness. Second, because $phi$ solves @eq:poisson, $d_0^* (f - f_"grad") = d_0^* f - L_0 phi = 0$, and because $d_0^* d_1^* = (d_1 d_0)^* = 0$, we have $d_0^* f_"harm" = 0$, so $chevron.l f_"grad", f_"harm" chevron.r_w = chevron.l phi, d_0^* f_"harm" chevron.r_0 = 0$. Third, because $psi$ solves @eq:curl-eq and $d_1 f_"grad" = 0$, we have $d_1 f_"harm" = d_1 f - L_2 psi = 0$, so $chevron.l f_"curl", f_"harm" chevron.r_w = chevron.l psi, d_1 f_"harm" chevron.r_2 = 0$. By pairwise orthogonality, the weighted squared norm satisfies the *Pythagorean Energy Law*:
 $ norm(f)_w^2 = norm(f_"grad")_w^2 + norm(f_"curl")_w^2 + norm(f_"harm")_w^2. $ <eq:pythagoras>
 
 == Gauge Fixing, Disconnected Graphs, and Multigraphs
@@ -92,7 +92,7 @@ This removes identifier-ordering bias (present in `0.1.0.0`'s smallest-ID gauge)
 == Analytic Benchmark Examples
 
 #table(
-  columns: (auto, 1fr, auto, auto, auto),
+  columns: (20%, 41%, 13%, 13%, 13%),
   [Example], [Graph & Flow ($w_e = 1$)], [$norm(f_"grad")_w^2 / norm(f)_w^2$], [$norm(f_"curl")_w^2 / norm(f)_w^2$], [$norm(f_"harm")_w^2 / norm(f)_w^2$],
   [Single edge], [$1 -> 2 : 10.5$, zero-mean $phi = (+5.25, -5.25)$], [$1.0$], [$0.0$], [$0.0$],
   [3-cycle (Condorcet)], [$1 -> 2 : 4$, $2 -> 3 : 4$, $3 -> 1 : 4$ (1 triangle)], [$0.0$], [$1.0$], [$0.0$],
