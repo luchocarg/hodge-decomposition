@@ -33,7 +33,7 @@ shell:
 	docker run --rm -it -v "$(CURDIR):$(WORKDIR)" -w $(WORKDIR) $(IMAGE) bash
 
 docs:
-	docker run --rm -v "$(CURDIR):$(WORKDIR)" -w $(WORKDIR) $(TYPST_IMAGE) \
+	docker run --rm -u "$(shell id -u):$(shell id -g)" -v "$(CURDIR):$(WORKDIR)" -w $(WORKDIR) $(TYPST_IMAGE) \
 		compile docs/typst/main.typ docs/typst/hodge-engine-spec.pdf
 
 worktrees:
