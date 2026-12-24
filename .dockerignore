@@ -1,0 +1,6 @@
+.git
+dist-newstyle
+.stack-work
+*.wasm
+*.pdf
+ghc-wasm-meta

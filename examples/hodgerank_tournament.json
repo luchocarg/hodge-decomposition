@@ -1,0 +1,10 @@
+{
+  "items": [1, 2, 3, 4],
+  "comparisons": [
+    { "from": 1, "to": 2, "score": 3.0, "weight": 2.0 },
+    { "from": 2, "to": 3, "score": 2.0, "weight": 1.0 },
+    { "from": 3, "to": 1, "score": 1.0, "weight": 1.0 },
+    { "from": 1, "to": 4, "score": 5.0, "weight": 2.0 },
+    { "from": 2, "to": 4, "score": 2.0, "weight": 1.0 }
+  ]
+}

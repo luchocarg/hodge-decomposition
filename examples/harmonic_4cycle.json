@@ -1,0 +1,9 @@
+{
+  "nodes": [1, 2, 3, 4],
+  "edges": [
+    { "id": 1, "from": 1, "to": 2, "flow": 4.0, "weight": 1.0 },
+    { "id": 2, "from": 2, "to": 3, "flow": 4.0, "weight": 1.0 },
+    { "id": 3, "from": 3, "to": 4, "flow": 4.0, "weight": 1.0 },
+    { "id": 4, "from": 4, "to": 1, "flow": 4.0, "weight": 1.0 }
+  ]
+}

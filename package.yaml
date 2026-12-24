@@ -1,20 +1,24 @@
 name:                Engine
-version:             0.1.0.0
+version:             0.2.0.0
+license:             MIT
+license-file:        LICENSE
+synopsis:            Combinatorial Hodge decomposition and HodgeRank engine
+description:         Haskell and WebAssembly engine for weighted graph Hodge decomposition and HodgeRank.
+
+flags:
+  wasm:
+    description: Build Engine as a GHC/WASI reactor exporting C/WASM symbols
+    manual: true
+    default: false
 
 dependencies:
   - base >= 4.7 && < 5
+  - array
   - containers
-  - aeson
+  - text
   - bytestring
+  - aeson
   - parsec
-ghc-options:
-      - -no-hs-main
-      - -optl-Wl,--export=run_decomposition
-      - -optl-Wl,--export=free_haskell_string
-      - -optl-Wl,--export=hs_init
-      - -optl-Wl,--export=malloc
-      - -optl-Wl,--export=free
-
 
 library:
   source-dirs: src
@@ -22,13 +26,30 @@ library:
 executables:
   Engine:
     main:                Main.hs
-    source-dirs:         src
+    source-dirs:         app/wasm
     dependencies:
       - Engine
-      - base
-      - aeson
-      - bytestring
-      - parsec
+    when:
+      - condition: flag(wasm)
+        ghc-options:
+          - -O2
+          - -no-hs-main
+          - -optl-mexec-model=reactor
+          - -optl-Wl,--export=malloc
+          - -optl-Wl,--export=free
+          - -optl-Wl,--export=hs_init
+          - -optl-Wl,--export=run_decomposition
+          - -optl-Wl,--export=free_haskell_string
+          # Add -optl-Wl,--export=run_hodgerank once implemented in feat/api-v2-cli
+
+  hodge-cli:
+    main:                Main.hs
+    source-dirs:         app/cli
+    dependencies:
+      - Engine
+    when:
+      - condition: flag(wasm)
+        buildable: false
 
 tests:
   Engine-test:
@@ -39,6 +60,6 @@ tests:
       - QuickCheck
       - random
     ghc-options:
-    - -threaded
-    - -rtsopts
-    - -with-rtsopts=-N
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Build & Test (GHC 9.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: haskell-actions/setup@v2
+        with:
+          ghc-version: '9.4'
+          cabal-version: '3.10'
+
+      - name: Cache Cabal store
+        uses: actions/cache@v4
+        with:
+          path: ~/.cabal/store
+          key: ${{ runner.os }}-cabal-${{ hashFiles('package.yaml', 'Engine.cabal', 'cabal.project') }}
+          restore-keys: |
+            ${{ runner.os }}-cabal-
+
+      - name: Build and run test suite
+        run: |
+          cabal update
+          cabal build all --enable-tests
+          cabal test Engine-test --test-show-details=direct
+
+  docs:
+    name: Build Typst Specification PDF
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if Typst docs exist
+        id: check_typst
+        run: |
+          if [ -f docs/typst/main.typ ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Typst
+        if: steps.check_typst.outputs.exists == 'true'
+        uses: typst-community/setup-typst@v4
+
+      - name: Compile Typst document
+        if: steps.check_typst.outputs.exists == 'true'
+        run: typst compile docs/typst/main.typ docs/typst/hodge-engine-spec.pdf
+
+      - name: Upload specification PDF
+        if: steps.check_typst.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hodge-engine-spec-pdf
+          path: docs/typst/hodge-engine-spec.pdf
+          if-no-files-found: error

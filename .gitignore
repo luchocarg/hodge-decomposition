@@ -15,6 +15,7 @@ cabal.project.local*
 *.dyn_o
 *.exe
 *.wasm
+docs/typst/*.pdf
 
 .DS_Store
 .DS_Store?

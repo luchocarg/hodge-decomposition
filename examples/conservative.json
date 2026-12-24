@@ -1,0 +1,7 @@
+{
+  "nodes": [1, 2, 3],
+  "edges": [
+    { "id": 1, "from": 1, "to": 2, "flow": 10.5, "weight": 1.0 },
+    { "id": 2, "from": 2, "to": 3, "flow": 4.5, "weight": 1.0 }
+  ]
+}

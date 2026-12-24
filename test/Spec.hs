@@ -1,19 +1,19 @@
 module Main where
 
-import qualified Common.GeneratorsSpec as GenSpec
+import qualified Support.GeneratorsSpec as GenSpec
 
-import qualified DiscreteMath.DecomposeGraphSpec as DecomposeSpec
-import qualified DiscreteMath.TreePathSpec as PathSpec
+import qualified Hodge.Graph.SpanningTreeSpec as DecomposeSpec
+import qualified Hodge.Graph.TreePathSpec as PathSpec
 
-import qualified ContinuousMath.GaussSpec as GaussSpec
-import qualified ContinuousMath.StokesSpec as StokesSpec
-import qualified ContinuousMath.DecompositionSpec as DecompSpec
-import qualified ContinuousMath.PotentialSpec as PotSpec
+import qualified Hodge.Math.GaussSpec as GaussSpec
+import qualified Hodge.Math.StokesSpec as StokesSpec
+import qualified Hodge.Math.DecompositionSpec as DecompSpec
+import qualified Hodge.Math.PotentialSpec as PotSpec
 
-import qualified Infrastructure.TextParserSpec as TextParserSpec
-import qualified Infrastructure.MappersSpec as MapSpec
+import qualified Hodge.IO.TextParserSpec as TextParserSpec
+import qualified Hodge.IO.MappersSpec as MapSpec
 
-import qualified MainSpec as IntegrationSpec
+import qualified Hodge.IO.IntegrationSpec as IntegrationSpec
 
 main :: IO ()
 main = do

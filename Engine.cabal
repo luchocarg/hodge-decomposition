@@ -1,78 +1,108 @@
 cabal-version: 1.12
 
--- This file has been generated from package.yaml by hpack version 0.37.0.
---
--- see: https://github.com/sol/hpack
+-- Synchronized with package.yaml (hpack format).
 
 name:           Engine
-version:        0.1.0.0
+version:        0.2.0.0
+synopsis:       Combinatorial Hodge decomposition and HodgeRank engine
+description:    Haskell and WebAssembly engine for weighted graph Hodge decomposition and HodgeRank.
+license:        MIT
+license-file:   LICENSE
 build-type:     Simple
+
+flag wasm
+  description: Build Engine as a GHC/WASI reactor exporting C/WASM symbols
+  manual: True
+  default: False
 
 library
   exposed-modules:
-      ContinuousMath.Decomposition
-      ContinuousMath.Gauss
-      ContinuousMath.Potential
-      ContinuousMath.Stokes
-      DiscreteMath.DecomposeGraph
-      DiscreteMath.TreePath
-      Domain.Types
-      Infrastructure.JsonDto
-      Infrastructure.Mappers
-      Infrastructure.TextParser
-      Main
+      Hodge
+      Hodge.Domain.Types
+      Hodge.Graph.SpanningTree
+      Hodge.Graph.TreePath
+      Hodge.IO.JsonDto
+      Hodge.IO.Mappers
+      Hodge.IO.TextParser
+      Hodge.Math.Decomposition
+      Hodge.Math.Gauss
+      Hodge.Math.Potential
+      Hodge.Math.Stokes
   other-modules:
       Paths_Engine
   hs-source-dirs:
       src
   build-depends:
       aeson
+    , array
     , base >=4.7 && <5
     , bytestring
     , containers
     , parsec
+    , text
   default-language: Haskell2010
 
 executable Engine
   main-is: Main.hs
   other-modules:
-      ContinuousMath.Decomposition
-      ContinuousMath.Gauss
-      ContinuousMath.Potential
-      ContinuousMath.Stokes
-      DiscreteMath.DecomposeGraph
-      DiscreteMath.TreePath
-      Domain.Types
-      Infrastructure.JsonDto
-      Infrastructure.Mappers
-      Infrastructure.TextParser
       Paths_Engine
   hs-source-dirs:
-      src
+      app/wasm
   build-depends:
       Engine
     , aeson
-    , base
+    , array
+    , base >=4.7 && <5
     , bytestring
     , containers
     , parsec
+    , text
+  if flag(wasm)
+    ghc-options:
+      -O2
+      -no-hs-main
+      -optl-mexec-model=reactor
+      -optl-Wl,--export=malloc
+      -optl-Wl,--export=free
+      -optl-Wl,--export=hs_init
+      -optl-Wl,--export=run_decomposition
+      -optl-Wl,--export=free_haskell_string
+  default-language: Haskell2010
+
+executable hodge-cli
+  main-is: Main.hs
+  other-modules:
+      Paths_Engine
+  hs-source-dirs:
+      app/cli
+  build-depends:
+      Engine
+    , aeson
+    , array
+    , base >=4.7 && <5
+    , bytestring
+    , containers
+    , parsec
+    , text
+  if flag(wasm)
+    buildable: False
   default-language: Haskell2010
 
 test-suite Engine-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      Common.Generators
-      Common.GeneratorsSpec
-      ContinuousMath.DecompositionSpec
-      ContinuousMath.GaussSpec
-      ContinuousMath.PotentialSpec
-      ContinuousMath.StokesSpec
-      DiscreteMath.DecomposeGraphSpec
-      DiscreteMath.TreePathSpec
-      Infrastructure.MappersSpec
-      Infrastructure.TextParserSpec
-      MainSpec
+      Hodge.Graph.SpanningTreeSpec
+      Hodge.Graph.TreePathSpec
+      Hodge.IO.IntegrationSpec
+      Hodge.IO.MappersSpec
+      Hodge.IO.TextParserSpec
+      Hodge.Math.DecompositionSpec
+      Hodge.Math.GaussSpec
+      Hodge.Math.PotentialSpec
+      Hodge.Math.StokesSpec
+      Support.Generators
+      Support.GeneratorsSpec
       Paths_Engine
   hs-source-dirs:
       test
@@ -81,9 +111,11 @@ test-suite Engine-test
       Engine
     , QuickCheck
     , aeson
+    , array
     , base >=4.7 && <5
     , bytestring
     , containers
     , parsec
     , random
+    , text
   default-language: Haskell2010
