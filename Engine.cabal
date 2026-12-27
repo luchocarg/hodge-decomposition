@@ -29,7 +29,9 @@ library
       Hodge.Math.Gauss
       Hodge.Math.LinearSolver
       Hodge.Math.Potential
+      Hodge.Math.Simplicial
       Hodge.Math.Stokes
+      Hodge.Rank.HodgeRank
   other-modules:
       Paths_Engine
   hs-source-dirs:
@@ -104,7 +106,9 @@ test-suite Engine-test
       Hodge.Math.GaussSpec
       Hodge.Math.LinearSolverSpec
       Hodge.Math.PotentialSpec
+      Hodge.Math.SimplicialSpec
       Hodge.Math.StokesSpec
+      Hodge.Rank.HodgeRankSpec
       Support.Generators
       Support.GeneratorsSpec
       Paths_Engine

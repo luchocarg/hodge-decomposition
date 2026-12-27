@@ -6,9 +6,11 @@ module Hodge.Domain.Validation
     , validateSolverConfig
     , validateGraphInput
     , validateComputationalGraph
+    , validateHodgeRankInput
     ) where
 
 import Control.Monad (foldM)
+import Data.List (foldl')
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
 import qualified Data.Text as T
@@ -115,3 +117,56 @@ showNodeId (NodeIdentifier i) = T.pack (show i)
 
 showEdgeId :: EdgeIdentifier -> T.Text
 showEdgeId (EdgeIdentifier i) = T.pack (show i)
+
+-- | Validates optional declared item IDs and pairwise comparisons for HodgeRank.
+-- When 'Nothing' is passed for items, the item universe is inferred from the
+-- comparison endpoints.
+validateHodgeRankInput :: Maybe [NodeIdentifier]
+                       -> [PairwiseComparison]
+                       -> Either ValidationError ([NodeIdentifier], [PairwiseComparison])
+validateHodgeRankInput mItems comps = case mItems of
+    Just items
+        | null items ->
+            Left $ ValidationError EmptyGraph
+                "HodgeRank items list must contain at least one item."
+        | otherwise -> do
+            itemSet <- checkUniqueNodes items
+            mapM_ (validateComparison (Just itemSet)) comps
+            Right (Set.toAscList itemSet, comps)
+    Nothing
+        | null comps ->
+            Left $ ValidationError EmptyGraph
+                "HodgeRank input must contain at least one item or comparison."
+        | otherwise -> do
+            mapM_ (validateComparison Nothing) comps
+            let inferredSet = foldl'
+                    (\acc c -> Set.insert (comparisonFrom c) (Set.insert (comparisonTo c) acc))
+                    Set.empty
+                    comps
+            Right (Set.toAscList inferredSet, comps)
+
+validateComparison :: Maybe (Set.Set NodeIdentifier)
+                   -> PairwiseComparison
+                   -> Either ValidationError ()
+validateComparison mItemSet comp
+    | Just itemSet <- mItemSet, not (Set.member u itemSet) =
+        Left $ ValidationError UnknownEndpoint $
+            "Comparison references undeclared item " <> showNodeId u
+    | Just itemSet <- mItemSet, not (Set.member v itemSet) =
+        Left $ ValidationError UnknownEndpoint $
+            "Comparison references undeclared item " <> showNodeId v
+    | u == v =
+        Left $ ValidationError SelfComparison $
+            "Self-comparison is not allowed on item " <> showNodeId u
+    | not (isFiniteDouble (comparisonScore comp)) =
+        Left $ ValidationError NonFiniteFlow $
+            "Comparison between " <> showNodeId u <> " and " <> showNodeId v
+            <> " has a non-finite score."
+    | not (isFiniteDouble (comparisonWeight comp)) || comparisonWeight comp <= 0.0 =
+        Left $ ValidationError InvalidWeight $
+            "Comparison between " <> showNodeId u <> " and " <> showNodeId v
+            <> " must have a finite strictly positive weight."
+    | otherwise = Right ()
+  where
+    u = comparisonFrom comp
+    v = comparisonTo comp
