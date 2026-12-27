@@ -51,6 +51,9 @@ jobs:
           wasm32-wasi-cabal build exe:Engine
           cp $(find dist-newstyle -name "Engine.wasm" -type f | head -n 1) ./Engine.wasm
 
+      - name: Smoke Test Compiled Engine.wasm (Node WASI)
+        run: node scripts/wasm-smoke-test.mjs ./Engine.wasm
+
       - name: Upload Wasm Artifact
         uses: actions/upload-artifact@v4
         with:

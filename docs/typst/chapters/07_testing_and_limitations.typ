@@ -69,13 +69,13 @@ In `0.1.0.0`, several tests checked identities that held by construction (`rever
 == Known Limitations and Future Roadmap
 
 #warning("Current Operational Boundaries")[
-  - *No bundled JS/TS host wrapper yet:* The repository builds `Engine.wasm` via CI but does not yet ship a tested npm/TypeScript loader package or browser/Node WASM integration test suite.
+  - *No published npm/TS host package yet:* The repository includes a zero-dependency Node/WASI reactor smoke test (`scripts/wasm-smoke-test.mjs`, executed in `engine-wasm.yml` and via `make wasm-smoke-test`) alongside native C-ABI FFI marshalling tests (`Hodge.IO.FfiSpec`), but does not yet publish a packaged TypeScript/browser wrapper on npm.
   - *Simplicial complex limited to 2-cliques (triangles):* Higher-dimensional $k$-simplices ($k >= 3$) and arbitrary user-supplied polygonal faces (e.g., 4-gons) are not currently modeled.
   - *Double-precision arithmetic:* Extreme weight ratios ($max(w) / min(w) > 10^(12)$) can increase condition numbers; future work may add incomplete Cholesky or algebraic multigrid preconditioning.
-  - *Benchmarks:* No formal Criterion benchmark suite is published yet; performance claims should be backed by measured graph size, density, iteration count, and target (native vs. WASM) before publication.
+  - *Lightweight native benchmark only:* `hodge-bench` (`make bench`) measures native GHC 9.4 PCG vs. Jacobi scaling in @sec:numerical; native-vs.-WASM throughput comparisons are left to future work.
 ]
 
 === Future Roadmap (`0.3.x+`)
-1. Automated WASM host integration tests (Node/WASI or `wasmtime`) exercising memory allocation, repeated calls, and leak checks.
+1. Packaged TypeScript/browser host loader for `Engine.wasm` with memory-growth stress tests.
 2. Optional user-defined 2-cell faces beyond clique triangles and fundamental cycle attribution for harmonic components.
-3. Criterion benchmark suite comparing native vs. WASM PCG throughput across graph families.
+3. Cross-target Criterion benchmark suite comparing native vs. WASM PCG throughput across graph families.

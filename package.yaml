@@ -63,3 +63,16 @@ tests:
       - -threaded
       - -rtsopts
       - -with-rtsopts=-N
+
+benchmarks:
+  hodge-bench:
+    main:                Main.hs
+    source-dirs:         bench
+    dependencies:
+      - Engine
+      - random
+    ghc-options:
+      - -O2
+    when:
+      - condition: flag(wasm)
+        buildable: false

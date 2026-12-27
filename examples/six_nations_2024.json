@@ -1,0 +1,20 @@
+{
+  "items": [1, 2, 3, 4, 5, 6],
+  "comparisons": [
+    { "from": 1, "to": 2, "score": 21.0, "weight": 1.0 },
+    { "from": 3, "to": 5, "score": 3.0,  "weight": 1.0 },
+    { "from": 4, "to": 6, "score": 1.0,  "weight": 1.0 },
+    { "from": 2, "to": 4, "score": 4.0,  "weight": 1.0 },
+    { "from": 3, "to": 6, "score": 2.0,  "weight": 1.0 },
+    { "from": 1, "to": 5, "score": 36.0, "weight": 1.0 },
+    { "from": 1, "to": 6, "score": 24.0, "weight": 1.0 },
+    { "from": 4, "to": 3, "score": 9.0,  "weight": 1.0 },
+    { "from": 2, "to": 5, "score": 0.0,  "weight": 1.0 },
+    { "from": 5, "to": 4, "score": 2.0,  "weight": 1.0 },
+    { "from": 3, "to": 1, "score": 1.0,  "weight": 1.0 },
+    { "from": 2, "to": 6, "score": 4.0,  "weight": 1.0 },
+    { "from": 5, "to": 6, "score": 3.0,  "weight": 1.0 },
+    { "from": 1, "to": 4, "score": 4.0,  "weight": 1.0 },
+    { "from": 2, "to": 3, "score": 2.0,  "weight": 1.0 }
+  ]
+}

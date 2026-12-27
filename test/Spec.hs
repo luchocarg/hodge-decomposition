@@ -19,7 +19,7 @@ import qualified Hodge.Rank.HodgeRankSpec as HodgeRankSpec
 
 import qualified Hodge.IO.TextParserSpec as TextParserSpec
 import qualified Hodge.IO.MappersSpec as MapSpec
-
+import qualified Hodge.IO.FfiSpec as FfiSpec
 import qualified Hodge.IO.IntegrationSpec as IntegrationSpec
 
 main :: IO ()
@@ -52,9 +52,10 @@ main = do
     putStrLn "\n----------------------------------------"
 
     r14 <- IntegrationSpec.tests
+    r15 <- FfiSpec.tests
 
     putStrLn "\n========================================"
-    let allPassed = and [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14]
+    let allPassed = and [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15]
     if allPassed
         then do
             putStrLn "All tests passed."

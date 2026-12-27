@@ -62,3 +62,25 @@ Starting from $x_0 = 0$, $r_0 = b$, $z_0 = M^(-1) r_0$, $p_0 = z_0$, $gamma_0 = 
 #remark("Default Parameters")[
   Default solver settings are `solverTolerance = 1e-10` and `solverMaxIterations = max(500, 2 * n)`. Callers may override both values per request through the JSON API or CLI.
 ]
+
+== Empirical Benchmark: PCG vs. Jacobi Relaxation
+
+To quantify the convergence gain over `0.1.0.0`, the lightweight pure-Haskell benchmark `hodge-bench` (`bench/Main.hs`, reproducible via `make bench` in GHC 9.4.8 `-O2`) compares production PCG (`solvePotentialsWithConfig`) against an apples-to-apples unboxed-array Jacobi solver (`Jacobi(tol)` stopping at relative $L_infinity <= 10^(-10)$ with a 50,000-iteration cap, and `Jacobi-2000` fixed at 2,000 iterations as in `0.1.0.0`) across three graph families of sizes $n in {20, 100, 500}$:
+
+#table(
+  columns: (24%, 7%, 7%, 10%, 10%, 12%, 10%, 10%, 10%),
+  [Graph Family], [$n$], [$m$], [PCG it], [PCG ms], [Jac(tol) it], [Jac ms], [Speedup], [Jac2k res],
+  [Sparse Weighted ($d approx 6$)], [20], [59], [17], [0.15], [60], [0.04], [0.3x], [$1.1 times 10^(-13)$],
+  [Sparse Weighted ($d approx 6$)], [100], [299], [28], [0.63], [80], [0.27], [0.4x], [$2.3 times 10^(-13)$],
+  [Sparse Weighted ($d approx 6$)], [500], [1499], [31], [3.91], [100], [1.65], [0.4x], [$2.8 times 10^(-13)$],
+  [2D Grid Mesh (weighted)], [20], [32], [19], [0.07], [780], [0.35], [5.1x], [$7.5 times 10^(-13)$],
+  [2D Grid Mesh (weighted)], [100], [181], [57], [0.73], [8,500], [22.84], [31.3x], [$2.6 times 10^(-1)$],
+  [2D Grid Mesh (weighted)], [500], [956], [132], [7.68], [>50,000], [595.83], [77.6x+], [$4.5 times 10^0$],
+  [Ring + Triangle ($w = 1$)], [20], [21], [19], [0.07], [1,580], [0.57], [8.7x], [$2.6 times 10^(-11)$],
+  [Ring + Triangle ($w = 1$)], [100], [101], [99], [0.99], [41,380], [69.69], [70.1x], [$3.8 times 10^0$],
+  [Ring + Triangle ($w = 1$)], [500], [501], [499], [21.93], [>50,000], [406.52], [18.5x+], [$9.1 times 10^0$],
+)
+
+*Key takeaways:*
+- On well-connected expander-like sparse graphs ($d approx 6$), the spectral gap is $O(1)$ so both methods converge quickly; production PCG still beats `0.1.0.0`'s fixed 2,000-iteration Jacobi by $8times$--$10times$ in wall-clock time (e.g., `3.91 ms` vs. `31.26 ms` at $n = 500$), despite including BFS component discovery and `Map` packing inside `solvePotentialsWithConfig`.
+- On structured spatial meshes (`2D Grid`) and high-diameter networks (`Ring + Triangle`), `Jacobi-2000` fails completely already at $n = 100$ (residuals $0.26$ and $3.8$), and adaptive Jacobi hits the 50,000-iteration ceiling at $n = 500$ without converging, while PCG reaches $10^(-8)$--$10^(-12)$ residual in `7.68 ms` (132 iterations) and `21.93 ms` (499 iterations).

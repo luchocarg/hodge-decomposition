@@ -11,6 +11,7 @@ Build the reproducible Haskell 9.4 image and run the test suite without installi
 ```sh
 make docker-build
 make test
+make bench
 ```
 
 Run natively if GHC 9.4 and Cabal 3.10 are installed:
@@ -54,6 +55,8 @@ Target `0.2.0.0` fixtures ready for testing the decomposition and HodgeRank pipe
 - [examples/condorcet_triangle.json](examples/condorcet_triangle.json) — 3-cycle local inconsistency (100% curl)
 - [examples/harmonic_4cycle.json](examples/harmonic_4cycle.json) — Chordless 4-cycle (100% harmonic)
 - [examples/hodgerank_tournament.json](examples/hodgerank_tournament.json) — Pairwise comparisons for HodgeRank
+- [examples/wc2022_group_e.json](examples/wc2022_group_e.json) — Real-world HodgeRank: FIFA World Cup 2022 Group E (54.5% Condorcet curl)
+- [examples/six_nations_2024.json](examples/six_nations_2024.json) — Real-world HodgeRank: 2024 Six Nations Championship ($K_6$, 20 triangles)
 - [examples/sample.graph](examples/sample.graph) — Text syntax (`u -> v : flow`)
 
 ## Documentation & Metadata
