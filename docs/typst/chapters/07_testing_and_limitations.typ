@@ -1,0 +1,81 @@
+#import "../template.typ": remark, warning
+
+= Testing Strategy and Known Limitations <sec:testing>
+
+This chapter consolidates all generator axioms, mathematical invariants, deterministic benchmarks, and operational boundaries (superseding the legacy `docs/testing.md`, `docs/limitations.md`, and `test/*/README.md` files from `0.1.0.0`).
+
+== Strict Test Execution
+
+The test runner in `test/Spec.hs` must collect the `Result` of every QuickCheck property via `quickCheckResult` / `isSuccess` and every deterministic assertion, terminating with `exitFailure` if *any* check fails. This guarantees that both local `make test` and GitHub Actions CI fail loudly on any regression.
+
+== Stochastic Generator Axioms (`Support.Generators`)
+
+Random connected graphs $G = (V, E, f, w) tilde Psi(theta)$ are parameterized by node bounds, edge density $rho in [0, 1]$, flow range, and positive weight range, constructed as a random spanning skeleton plus cycle noise edges. Every generated connected graph satisfies five formal axioms:
+
+#table(
+  columns: (24%, 46%, 30%),
+  [Axiom], [Formal Statement], [Property],
+  [I. Non-Triviality], [$|V| >= 2$], [`prop_nonTrivial`],
+  [II. Referential Integrity], [$forall (u, v) in E ==> u in V and v in V$], [`prop_edgesAreValid`],
+  [III. Weak Connectivity], [$kappa(G_"undirected") = 1$ (for connected generator)], [`prop_isConnected`],
+  [IV. Topological Simplicity], [$forall (u, v) in E ==> u != v$ and no duplicate directed pairs], [`prop_noSelfLoops`, `prop_noMultiEdges`],
+  [V. Identity Uniqueness], [$op("id")(e_i) = op("id")(e_j) <==> i = j$], [`prop_uniqueEdgeIds`],
+)
+
+Additional generators for `0.2.0.0` produce weighted graphs, larger graphs ($n in [50, 150]$) to stress PCG convergence, multi-component disconnected graphs, and intentionally invalid DTOs.
+
+== Core Mathematical Invariants (`Hodge.Math.*` & `Hodge.Rank.*`)
+
+In `0.1.0.0`, several tests checked identities that held by construction (`reversibility` and `gradientConsistency`). Version `0.2.0.0` retains those as regression checks and adds independent solver-verifying invariants (all verified to relative tolerance $epsilon = 10^(-8)$):
+
+#table(
+  columns: (23%, 55%, 22%),
+  [Invariant], [Mathematical Check], [Target Spec],
+  [Mass Conservation], [$abs(sum_(u in C) (d_0^* f)_u) < epsilon$ per connected component $C$], [`GaussSpec`],
+  [Poisson Residual], [$norm(L_0 phi - d_0^* f)_infinity < epsilon dot max(1, norm(d_0^* f)_infinity)$], [`LinearSolverSpec`, `PotentialSpec`],
+  [Zero-Mean Gauge], [$abs(sum_(u in C) phi_u) < epsilon$ for every component $C$], [`PotentialSpec`],
+  [Curl Residual], [$norm(L_2 psi - d_1 f)_infinity < epsilon dot max(1, norm(d_1 f)_infinity)$], [`StokesSpec`],
+  [Three-Term Reconstruction], [$norm(f - (f_"grad" + f_"curl" + f_"harm"))_infinity < epsilon$], [`DecompositionSpec`],
+  [Pairwise $W$-Orthogonality], [$max(|chevron.l g, c chevron.r_w|, |chevron.l g, h chevron.r_w|, |chevron.l c, h chevron.r_w|) < epsilon dot max(1, norm(f)_w^2)$], [`DecompositionSpec`],
+  [Pythagorean Energy Law], [$abs(norm(f)_w^2 - (norm(g)_w^2 + norm(c)_w^2 + norm(h)_w^2)) < epsilon dot max(1, norm(f)_w^2)$], [`DecompositionSpec`],
+  [Doubly-Free Harmonic], [$norm(d_0^* f_"harm")_infinity < epsilon$ and $norm(d_1 f_"harm")_infinity < epsilon$], [`DecompositionSpec`],
+  [HodgeRank Consistency], [$R^2 + eta_"local" + eta_"global" = 1$ (when $norm(Y)_w > 0$)], [`HodgeRankSpec`],
+)
+
+== Deterministic Analytic Test Catalog
+
+1. *Single directed edge:* exact zero-mean potentials $(+f/2, -f/2)$, `isConservative = true`, $R^2 = 1$.
+2. *Transitive ranking ($A > B > C > D$):* exact score recovery, `globalConsistency = 1.0`, `localInconsistency = 0.0`, `globalInconsistency = 0.0`.
+3. *Condorcet 3-cycle ($1 -> 2 -> 3 -> 1$):* `gradientRatio = 0.0`, `curlRatio = 1.0`, `harmonicRatio = 0.0`.
+4. *Chordless 4-cycle ($1 -> 2 -> 3 -> 4 -> 1$):* `gradientRatio = 0.0`, `curlRatio = 0.0`, `harmonicRatio = 1.0`.
+5. *Tetrahedron $K_4$:* 4 triangles forming a 2-cycle (singular $L_2$), verifying stable PCG convergence and `harmonicRatio = 0.0`.
+6. *Two-component disconnected graph:* independent zero-mean gauges per component and `isConnected = false` in HodgeRank.
+7. *Weighted comparison aggregation:* multiple opposing comparisons on the same pair collapse accurately to @eq:hr-agg.
+8. *Invalid input rejection:* empty graph, duplicate IDs, unknown endpoints, `NaN`, non-positive weights, self-comparisons, and malformed JSON containing quotes/backslashes all return valid JSON with `"ok": false` and the expected error code.
+
+== Standalone Graph Utility Invariants (`Hodge.Graph.*`)
+
+- *Edge conservation:* $|E| = |E_T| + |E_C|$.
+- *Disjoint partition:* $E_T inter E_C = emptyset$.
+- *Spanning forest size:* $|E_T| = |V| - k$ where $k$ is the number of connected components (for connected graphs, $|E_T| = |V| - 1$), including correct handling of self-loops after fixing `globalVisited` initialization in `processComponent`.
+- *Tree path reachability and continuity:* for every pair $(u, v)$ in the same component, `findPathInTree` yields a continuous edge chain from $u$ to $v$.
+
+== Boundary Integrity (`Hodge.IO.*`)
+
+- *Full roundtrip isomorphism:* `MappersSpec` must verify equality of node sets *and* every edge's `(id, source, target, flow, weight)`, replacing `0.1.0.0`'s partial comparator.
+- *Source key consistency:* every edge stored under adjacency key $u$ satisfies `sourceNode e == u`.
+- *Text parser coverage:* valid graphs, extra whitespace, negative/decimal flows, optional `@ weight`, and rejection of invalid input.
+
+== Known Limitations and Future Roadmap
+
+#warning("Current Operational Boundaries")[
+  - *No bundled JS/TS host wrapper yet:* The repository builds `Engine.wasm` via CI but does not yet ship a tested npm/TypeScript loader package or browser/Node WASM integration test suite.
+  - *Simplicial complex limited to 2-cliques (triangles):* Higher-dimensional $k$-simplices ($k >= 3$) and arbitrary user-supplied polygonal faces (e.g., 4-gons) are not currently modeled.
+  - *Double-precision arithmetic:* Extreme weight ratios ($max(w) / min(w) > 10^(12)$) can increase condition numbers; future work may add incomplete Cholesky or algebraic multigrid preconditioning.
+  - *Benchmarks:* No formal Criterion benchmark suite is published yet; performance claims should be backed by measured graph size, density, iteration count, and target (native vs. WASM) before publication.
+]
+
+=== Future Roadmap (`0.3.x+`)
+1. Automated WASM host integration tests (Node/WASI or `wasmtime`) exercising memory allocation, repeated calls, and leak checks.
+2. Optional user-defined 2-cell faces beyond clique triangles and fundamental cycle attribution for harmonic components.
+3. Criterion benchmark suite comparing native vs. WASM PCG throughput across graph families.

@@ -43,7 +43,7 @@ app/
   cli/Main.hs              Native CLI entry point (exe:hodge-cli)
 test/                      QuickCheck and deterministic specs mirroring src/
 examples/                  Sample JSON and text graph inputs
-docs/                      Technical documentation (migrating to Typst in docs/typst-spec)
+docs/typst/                Technical specification in Typst (single source of truth)
 ```
 
 ## Example Inputs (`examples/`)
@@ -61,4 +61,4 @@ Target `0.2.0.0` fixtures ready for testing the decomposition and HodgeRank pipe
 - [Contributing & Worktree Guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 - [License (MIT)](LICENSE)
-- Technical specification: see `docs/typst/` (compiled via `make docs` or GitHub Actions CI artifact).
+- [Technical Specification (Typst source)](docs/typst/main.typ) — build PDF locally with `make docs` or download from GitHub Actions CI.
