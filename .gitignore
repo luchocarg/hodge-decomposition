@@ -33,6 +33,7 @@ $RECYCLE.BIN/
 *.swo
 *~
 *.log
+.nvimlog
 .history/
 
 ghc-wasm-meta/
