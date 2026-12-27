@@ -1,21 +1,21 @@
 module Hodge.IO.TextParserSpec (tests) where
 
+import Data.Either (isLeft)
 import Test.QuickCheck
 import Hodge.IO.TextParser (parseGraphText)
-import Data.Either (isLeft)
 
 prop_parseValidString :: Bool
 prop_parseValidString =
-    let input = "1 -> 2 : 10.0\n2 -> 3 : 5.5"
+    let input = "1 -> 2 : 10.0\n2 -> 3 : 5.5\n3 -> 1 : -15.0"
     in case parseGraphText input of
-        Right edges -> length edges == 2
-        Left _ -> False
+        Right [(1, 2, 10.0, 1.0), (2, 3, 5.5, 1.0), (3, 1, -15.0, 1.0)] -> True
+        _ -> False
 
-prop_parseWhitespace :: Bool
-prop_parseWhitespace =
-    let input = "  1   ->  2 :   20   "
+prop_parseWhitespaceAndWeights :: Bool
+prop_parseWhitespaceAndWeights =
+    let input = "# sample weighted graph\n  1   ->  2 :   -20.5  @  2.5 \n 2 -> 3 : 4 @ 3 "
     in case parseGraphText input of
-        Right [(u, v, f)] -> u == 1 && v == 2 && f == 20.0
+        Right [(1, 2, -20.5, 2.5), (2, 3, 4.0, 3.0)] -> True
         _ -> False
 
 prop_parseInvalidInput :: Bool
@@ -27,11 +27,11 @@ tests :: IO Bool
 tests = do
     putStrLn "\n[Hodge.IO.TextParser] Verifying Syntax..."
 
-    putStrLn "  Basic Parsing"
+    putStrLn "  Basic Parsing (including negative decimal flows)"
     r1 <- isSuccess <$> quickCheckResult prop_parseValidString
 
-    putStrLn "  Whitespace Tolerance"
-    r2 <- isSuccess <$> quickCheckResult prop_parseWhitespace
+    putStrLn "  Whitespace, Comments, and Optional @ Weight"
+    r2 <- isSuccess <$> quickCheckResult prop_parseWhitespaceAndWeights
 
     putStrLn "  Invalid Input Rejection"
     r3 <- isSuccess <$> quickCheckResult prop_parseInvalidInput

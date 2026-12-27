@@ -1,25 +1,25 @@
 module Hodge.IO.MappersSpec (tests) where
 
-import Test.QuickCheck
+import Data.List (sort)
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
-import Data.List (sort)
+import Test.QuickCheck
 
 import Hodge.Domain.Types
 import Hodge.IO.JsonDto
-import Hodge.IO.Mappers (toComputationalGraph, fromTupleToGraph)
-import Support.Generators (genConnectedGraph)
+import Hodge.IO.Mappers (fromTextEdgesToGraph, fromTupleToGraph, toComputationalGraph)
+import Support.Generators (genConnectedGraph, genWeightedGraph)
 
 prop_mapperRoundtrip :: ComputationalGraph -> Property
 prop_mapperRoundtrip originalGraph =
-    let dto = mockIncomingDto originalGraph
+    let dto = mockDecompositionRequestDto originalGraph
         mappedGraph = toComputationalGraph dto
-    in counterexample "Data Corruption: JSON Roundtrip altered the graph structure" $
+    in counterexample "Data Corruption: JSON Roundtrip altered the graph structure or weights" $
             areGraphsEquivalent originalGraph mappedGraph
 
 prop_sourceNodeIntegrity :: ComputationalGraph -> Property
 prop_sourceNodeIntegrity g =
-    let dto = mockIncomingDto g
+    let dto = mockDecompositionRequestDto g
         (ComputationalGraph m) = toComputationalGraph dto
         checkNode (u, edges) = all (\e -> sourceNode e == u) edges
         validNodes = filter checkNode (Map.toList m)
@@ -33,10 +33,25 @@ prop_tupleMapperTopology originalGraph =
     in counterexample "Data Corruption: Tuple mapping altered topology or flow" $
             areGraphsTopologicallyEquivalent originalGraph mappedGraph
 
+prop_textEdgesMapperWeighted :: ComputationalGraph -> Property
+prop_textEdgesMapperWeighted originalGraph =
+    let weightedTuples = toWeightedTuples originalGraph
+    in case fromTextEdgesToGraph weightedTuples of
+        Left err -> counterexample ("Unexpected validation error: " ++ show err) False
+        Right mappedGraph ->
+            counterexample "Data Corruption: Weighted text edge mapping altered topology, flow, or weight" $
+                areGraphsTopologicallyEquivalent originalGraph mappedGraph
+
 toTuples :: ComputationalGraph -> [(Int, Int, Double)]
 toTuples (ComputationalGraph m) =
     let allEdges = concat (Map.elems m)
     in map (\e -> (toInt (sourceNode e), toInt (destinationNode e), currentFlow e)) allEdges
+  where toInt (NodeIdentifier i) = i
+
+toWeightedTuples :: ComputationalGraph -> [(Int, Int, Double, Double)]
+toWeightedTuples (ComputationalGraph m) =
+    let allEdges = concat (Map.elems m)
+    in map (\e -> (toInt (sourceNode e), toInt (destinationNode e), currentFlow e, edgeWeight e)) allEdges
   where toInt (NodeIdentifier i) = i
 
 areGraphsTopologicallyEquivalent :: ComputationalGraph -> ComputationalGraph -> Bool
@@ -66,32 +81,38 @@ areGraphsEquivalent (ComputationalGraph m1) (ComputationalGraph m2) =
             ) (Set.toList nodes1)
     in nodes1 == nodes2 && edgesMatch
 
-mockIncomingDto :: ComputationalGraph -> IncomingGraphDto
-mockIncomingDto (ComputationalGraph m) =
-    IncomingGraphDto
-        { incomingGraphNodes = map (\(NodeIdentifier i) -> i) (Map.keys m)
-        , incomingGraphEdges = concatMap toDtoEdges (Map.toList m)
+mockDecompositionRequestDto :: ComputationalGraph -> DecompositionRequestDto
+mockDecompositionRequestDto (ComputationalGraph m) =
+    DecompositionRequestDto
+        { decompReqNodes         = map (\(NodeIdentifier i) -> i) (Map.keys m)
+        , decompReqEdges         = concatMap toDtoEdges (Map.toList m)
+        , decompReqTolerance     = Nothing
+        , decompReqMaxIterations = Nothing
         }
   where
     toDtoEdges (u, edges) = map (toDtoEdge u) edges
-    toDtoEdge (NodeIdentifier uId) edge = IncomingEdgeDto
-        { incomingEdgeId = let (EdgeIdentifier i) = edgeIdentifier edge in i
-        , incomingEdgeFrom = uId
-        , incomingEdgeTo = let (NodeIdentifier i) = destinationNode edge in i
-        , incomingEdgeFlow = currentFlow edge
+    toDtoEdge (NodeIdentifier uId) edge = EdgeInputDto
+        { edgeInputId     = let (EdgeIdentifier i) = edgeIdentifier edge in i
+        , edgeInputFrom   = uId
+        , edgeInputTo     = let (NodeIdentifier i) = destinationNode edge in i
+        , edgeInputFlow   = currentFlow edge
+        , edgeInputWeight = Just (edgeWeight edge)
         }
 
 tests :: IO Bool
 tests = do
     putStrLn "\n[Hodge.IO.Mappers] Verifying Boundary..."
 
-    putStrLn "  Roundtrip Integrity (Domain -> DTO -> Domain)"
-    r1 <- isSuccess <$> quickCheckResult (forAll genConnectedGraph prop_mapperRoundtrip)
+    putStrLn "  Roundtrip Integrity (Weighted Domain -> DTO -> Domain)"
+    r1 <- isSuccess <$> quickCheckResult (forAll genWeightedGraph prop_mapperRoundtrip)
 
     putStrLn "  SourceNode Consistency"
-    r2 <- isSuccess <$> quickCheckResult (forAll genConnectedGraph prop_sourceNodeIntegrity)
+    r2 <- isSuccess <$> quickCheckResult (forAll genWeightedGraph prop_sourceNodeIntegrity)
 
-    putStrLn "  Tuple Mapping Topology (Text -> Domain)"
+    putStrLn "  Tuple Mapping Topology (Unweighted Text -> Domain)"
     r3 <- isSuccess <$> quickCheckResult (forAll genConnectedGraph prop_tupleMapperTopology)
 
-    return $ and [r1, r2, r3]
+    putStrLn "  Weighted Text Edges Mapping (Text -> Domain)"
+    r4 <- isSuccess <$> quickCheckResult (forAll genWeightedGraph prop_textEdgesMapperWeighted)
+
+    return $ and [r1, r2, r3, r4]

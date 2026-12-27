@@ -6,9 +6,12 @@ module Hodge
     , decomposeWithConfig
     , computeHodgeRank
     , computeHodgeRankWithConfig
+    , runDecompositionJson
+    , runHodgeRankJson
     ) where
 
 import Hodge.Domain.Types
 import Hodge.Domain.Validation
+import Hodge.IO.Api (runDecompositionJson, runHodgeRankJson)
 import Hodge.Math.Decomposition (decompose, decomposeWithConfig)
 import Hodge.Rank.HodgeRank (computeHodgeRank, computeHodgeRankWithConfig)

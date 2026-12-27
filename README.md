@@ -2,7 +2,7 @@
 
 Haskell and WebAssembly engine for combinatorial Hodge decomposition and HodgeRank on weighted oriented graphs.
 
-> **Status:** `0.2.0.0` (in active development). The repository has been restructured under the `Hodge.*` module hierarchy with Docker, CI, and parallel `git worktree` tracks for the PCG solver, 3-term Hodge decomposition, HodgeRank, simplified `0.2.0.0` JSON/CLI API, and Typst technical specification.
+> **Status:** `0.2.0.0`. Full three-term combinatorial Hodge decomposition (`gradient + curl + harmonic`), pure Haskell Preconditioned Conjugate Gradient (PCG) solvers for $L_0$ and $L_2$, HodgeRank statistical ranking, simplified `0.2.0.0` JSON API/WASM ABI, native `hodge-cli`, and English Typst technical specification are implemented and verified in `main`.
 
 ## Quick Start (Docker)
 
@@ -35,7 +35,7 @@ src/
   Hodge.hs                 Public library facade
   Hodge/Domain/            Graph, edge, and result domain types (+ validation)
   Hodge/Math/              Discrete calculus operators, linear solver, decomposition
-  Hodge/Rank/              HodgeRank statistical ranking (planned in feat/hodge-3term-rank)
+  Hodge/Rank/              HodgeRank statistical ranking (Hodge.Rank.HodgeRank)
   Hodge/Graph/             Spanning-tree and tree-path utilities
   Hodge/IO/                JSON DTOs, mappers, text parser, and API boundary
 app/

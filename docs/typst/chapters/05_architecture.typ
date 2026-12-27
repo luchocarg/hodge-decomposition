@@ -57,19 +57,19 @@ hodge-decomposition/
 == Module Responsibilities
 
 #table(
-  columns: (28%, 48%, 24%),
-  [Module], [Responsibility], [Status / Track],
-  [`Hodge`], [Public library re-export facade.], [In `main`],
-  [`Hodge.Domain.Types`], [Strict domain types (`NodeIdentifier`, `EdgeIdentifier`, `InternalEdge`, `ComputationalGraph`, triangles, diagnostics, results).], [In `main` (extended in `feat/pcg-solver`)],
-  [`Hodge.Domain.Validation`], [Semantic graph & comparison validation returning typed `ValidationError` codes.], [`feat/pcg-solver`],
-  [`Hodge.Math.LinearSolver`], [Pure Haskell Preconditioned Conjugate Gradient (`UArray`) for sparse SPSD operators.], [`feat/pcg-solver`],
-  [`Hodge.Math.Simplicial`], [Connected components (BFS), clique triangle detection ($T$), $d_1$, $d_1^*$, matrix-free $L_2$.], [`feat/hodge-3term-rank`],
-  [`Hodge.Math.Gauss` / `Potential` / `Stokes`], [Weighted divergence $d_0^*$, per-component $L_0$ solve via PCG, $L_2$ curl solve via PCG.], [In `main` (upgraded across feature tracks)],
-  [`Hodge.Math.Decomposition`], [3-term orthogonal decomposition ($f_"grad", f_"curl", f_"harm"$), weighted energies, orthogonality metrics.], [In `main` (upgraded in `feat/hodge-3term-rank`)],
-  [`Hodge.Rank.HodgeRank`], [Pairwise comparison aggregation, global ranking, $R^2$, local/global inconsistency, top triangles.], [`feat/hodge-3term-rank`],
-  [`Hodge.Graph.SpanningTree` & `TreePath`], [Standalone BFS spanning-forest partitioning and tree path navigation (outside production flow).], [In `main` (bugfix in `feat/pcg-solver`)],
-  [`Hodge.IO.JsonDto` / `Mappers` / `TextParser` / `Api`], [Simplified `0.2.0.0` JSON DTOs, UTF-8 handlers, text grammar `u -> v : flow [@ weight]`.], [In `main` (upgraded in `feat/api-v2-cli`)],
-  [`app/wasm/Main.hs` & `app/cli/Main.hs`], [WASM FFI exports (`exe:Engine`) and native CLI (`exe:hodge-cli`).], [In `main` (completed in `feat/api-v2-cli`)],
+  columns: (28%, 52%, 20%),
+  [Module], [Responsibility], [Status],
+  [`Hodge`], [Public library re-export facade.], [Implemented],
+  [`Hodge.Domain.Types`], [Strict domain types (`NodeIdentifier`, `EdgeIdentifier`, `InternalEdge`, `ComputationalGraph`, triangles, energies, diagnostics, HodgeRank results).], [Implemented],
+  [`Hodge.Domain.Validation`], [Semantic graph & comparison validation returning typed `ValidationError` codes.], [Implemented],
+  [`Hodge.Math.LinearSolver`], [Pure Haskell Preconditioned Conjugate Gradient (`UArray`) for sparse SPSD operators.], [Implemented],
+  [`Hodge.Math.Simplicial`], [Clique triangle detection ($T$), $d_1$, $d_1^*$, matrix-free $L_2$.], [Implemented],
+  [`Hodge.Math.Gauss` / `Potential` / `Stokes`], [Weighted divergence $d_0^*$, per-component $L_0$ solve via PCG, $L_2$ curl solve via PCG.], [Implemented],
+  [`Hodge.Math.Decomposition`], [3-term orthogonal decomposition ($f_"grad", f_"curl", f_"harm"$), weighted energies, orthogonality metrics.], [Implemented],
+  [`Hodge.Rank.HodgeRank`], [Pairwise comparison aggregation, global ranking, $R^2$, local/global inconsistency, top triangles.], [Implemented],
+  [`Hodge.Graph.SpanningTree` & `TreePath`], [Standalone BFS spanning-forest partitioning and tree path navigation (outside production flow).], [Implemented],
+  [`Hodge.IO.JsonDto` / `Mappers` / `TextParser` / `Api`], [Simplified `0.2.0.0` JSON DTOs, UTF-8 handlers, text grammar `u -> v : flow [@ weight]`.], [Implemented],
+  [`app/wasm/Main.hs` & `app/cli/Main.hs`], [WASM FFI exports (`exe:Engine`) and native CLI (`exe:hodge-cli`).], [Implemented],
 )
 
 == Build Configuration, Docker, and Git Worktrees

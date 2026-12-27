@@ -22,6 +22,7 @@ library
       Hodge.Domain.Validation
       Hodge.Graph.SpanningTree
       Hodge.Graph.TreePath
+      Hodge.IO.Api
       Hodge.IO.JsonDto
       Hodge.IO.Mappers
       Hodge.IO.TextParser
@@ -70,6 +71,7 @@ executable Engine
       -optl-Wl,--export=free
       -optl-Wl,--export=hs_init
       -optl-Wl,--export=run_decomposition
+      -optl-Wl,--export=run_hodgerank
       -optl-Wl,--export=free_haskell_string
   default-language: Haskell2010
 

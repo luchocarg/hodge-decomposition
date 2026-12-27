@@ -39,8 +39,8 @@ executables:
           - -optl-Wl,--export=free
           - -optl-Wl,--export=hs_init
           - -optl-Wl,--export=run_decomposition
+          - -optl-Wl,--export=run_hodgerank
           - -optl-Wl,--export=free_haskell_string
-          # Add -optl-Wl,--export=run_hodgerank once implemented in feat/api-v2-cli
 
   hodge-cli:
     main:                Main.hs
