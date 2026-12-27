@@ -4,6 +4,7 @@ module Hodge.Math.Stokes (
     calculateRotationalFlow
 ) where
 
+import Data.List (foldl')
 import qualified Data.Map.Strict as Map
 import qualified Hodge.Domain.Types as Dom
 
@@ -12,7 +13,7 @@ calculateRotationalFlow :: [Dom.InternalEdge]
                         -> Map.Map Dom.NodeIdentifier Dom.PotentialValue
                         -> Map.Map Dom.EdgeIdentifier Dom.FlowAmount
 calculateRotationalFlow allEdges potMap = 
-    foldl calculateEdgeRes Map.empty allEdges
+    foldl' calculateEdgeRes Map.empty allEdges
   where
     calculateEdgeRes acc edge =
         let 

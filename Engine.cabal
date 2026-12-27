@@ -19,6 +19,7 @@ library
   exposed-modules:
       Hodge
       Hodge.Domain.Types
+      Hodge.Domain.Validation
       Hodge.Graph.SpanningTree
       Hodge.Graph.TreePath
       Hodge.IO.JsonDto
@@ -26,6 +27,7 @@ library
       Hodge.IO.TextParser
       Hodge.Math.Decomposition
       Hodge.Math.Gauss
+      Hodge.Math.LinearSolver
       Hodge.Math.Potential
       Hodge.Math.Stokes
   other-modules:
@@ -92,6 +94,7 @@ test-suite Engine-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
+      Hodge.Domain.ValidationSpec
       Hodge.Graph.SpanningTreeSpec
       Hodge.Graph.TreePathSpec
       Hodge.IO.IntegrationSpec
@@ -99,6 +102,7 @@ test-suite Engine-test
       Hodge.IO.TextParserSpec
       Hodge.Math.DecompositionSpec
       Hodge.Math.GaussSpec
+      Hodge.Math.LinearSolverSpec
       Hodge.Math.PotentialSpec
       Hodge.Math.StokesSpec
       Support.Generators

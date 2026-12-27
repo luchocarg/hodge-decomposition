@@ -44,7 +44,9 @@ processComponent :: Map.Map NodeIdentifier [(NodeIdentifier, InternalEdge)]
                  -> GlobalState
 processComponent adj state startNode
     | Set.member startNode (globalVisited state) = state
-    | otherwise = runBFS adj state (Seq.singleton startNode)
+    | otherwise =
+        let state' = state { globalVisited = Set.insert startNode (globalVisited state) }
+        in runBFS adj state' (Seq.singleton startNode)
 
 runBFS :: Map.Map NodeIdentifier [(NodeIdentifier, InternalEdge)] 
        -> GlobalState 
