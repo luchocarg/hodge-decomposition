@@ -45,8 +45,8 @@ prop_decompositionApiPipeline graph =
                 && diagConnectedComponents (decompResDiagnostics resDto) == connectedComponents direct
 
 runUnit :: String -> Bool -> IO Bool
-runUnit label ok = do
-    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ label
+runUnit msg ok = do
+    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ msg
     return ok
 
 expectApiError :: T.Text -> (Bool, BSLC.ByteString) -> Bool

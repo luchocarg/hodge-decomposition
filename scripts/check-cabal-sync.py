@@ -268,6 +268,7 @@ def check_sync() -> list[str]:
 
     # 3. Build expected component map from package.yaml
     global_deps = [normalize_dep(d) for d in (pkg.get("dependencies") or [])]
+    global_ghc_opts = list(pkg.get("ghc-options") or [])
     expected_components: dict[str, dict] = {}
 
     if "library" in pkg:
@@ -320,8 +321,8 @@ def check_sync() -> list[str]:
                 f"missing in Engine.cabal={missing_in_cabal}, extra in Engine.cabal={extra_in_cabal}"
             )
 
-        # Unconditional ghc-options
-        y_opts = list(y_cfg.get("ghc-options") or [])
+        # Unconditional ghc-options (global + component-specific)
+        y_opts = global_ghc_opts + list(y_cfg.get("ghc-options") or [])
         c_opts = parse_ws_list(c_cfg.get("ghc-options", []))
         if y_opts != c_opts:
             errors.append(

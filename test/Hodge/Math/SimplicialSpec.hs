@@ -49,8 +49,8 @@ prop_d1Adjointness = forAll genWeightedGraph $ \graph ->
             abs (lhs - rhs) < tol
 
 runUnit :: String -> Bool -> IO Bool
-runUnit label ok = do
-    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ label
+runUnit msg ok = do
+    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ msg
     return ok
 
 mkGraph :: [Int] -> [(Int, Int, Int, Double, Double)] -> ComputationalGraph

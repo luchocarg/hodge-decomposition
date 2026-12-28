@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": [
+    "./hodge-wasm.d.ts",
+    "./hodge-wasm.js",
+    "./csv-parser.js",
+    "../scripts/sdk-typecheck.ts"
+  ]
+}

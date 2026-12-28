@@ -13,7 +13,7 @@ import Data.Array.ST (newArray, readArray, runSTUArray, writeArray)
 import Data.Array.Unboxed (UArray, (!), listArray)
 import Data.List (foldl')
 import qualified Data.Map.Strict as Map
-import Data.Sequence (Seq, ViewL(..), (|>), viewl)
+import Data.Sequence (ViewL(..), (|>), viewl)
 import qualified Data.Sequence as Seq
 import qualified Data.Set as Set
 import qualified Hodge.Domain.Types as Dom

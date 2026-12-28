@@ -3,7 +3,7 @@ cabal-version: 1.12
 -- Synchronized with package.yaml (hpack format).
 
 name:           Engine
-version:        0.2.1.0
+version:        0.2.2.0
 synopsis:       Combinatorial Hodge decomposition and HodgeRank engine
 description:    Haskell and WebAssembly engine for weighted graph Hodge decomposition and HodgeRank.
 license:        MIT
@@ -39,6 +39,7 @@ library
       Paths_Engine
   hs-source-dirs:
       src
+  ghc-options: -Wall
   build-depends:
       aeson
     , array
@@ -55,6 +56,7 @@ executable Engine
       Paths_Engine
   hs-source-dirs:
       app/wasm
+  ghc-options: -Wall
   build-depends:
       Engine
     , aeson
@@ -83,6 +85,7 @@ executable hodge-cli
       Paths_Engine
   hs-source-dirs:
       app/cli
+  ghc-options: -Wall
   build-depends:
       Engine
     , aeson
@@ -121,7 +124,7 @@ test-suite Engine-test
       Paths_Engine
   hs-source-dirs:
       test
-  ghc-options: -threaded -rtsopts -with-rtsopts=-N
+  ghc-options: -Wall -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Engine
     , QuickCheck
@@ -142,7 +145,7 @@ benchmark hodge-bench
       Paths_Engine
   hs-source-dirs:
       bench
-  ghc-options: -O2
+  ghc-options: -Wall -O2
   build-depends:
       Engine
     , aeson

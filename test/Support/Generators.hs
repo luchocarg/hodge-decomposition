@@ -1,3 +1,5 @@
+{-# OPTIONS_GHC -Wno-orphans #-}
+
 module Support.Generators
     ( genConnectedGraph
     , genWeightedGraph

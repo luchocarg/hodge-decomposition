@@ -1,0 +1,25 @@
+{
+  "name": "hodge-decomposition-sdk",
+  "version": "0.2.2",
+  "description": "Framework-agnostic JS/TS WASM client SDK and CSV/TSV parser for Hodge-Decomposition Engine",
+  "type": "module",
+  "main": "./hodge-wasm.js",
+  "types": "./hodge-wasm.d.ts",
+  "exports": {
+    ".": {
+      "types": "./hodge-wasm.d.ts",
+      "import": "./hodge-wasm.js"
+    },
+    "./csv-parser": {
+      "types": "./hodge-wasm.d.ts",
+      "import": "./csv-parser.js"
+    }
+  },
+  "files": [
+    "hodge-wasm.js",
+    "hodge-wasm.d.ts",
+    "csv-parser.js",
+    "README.md"
+  ],
+  "license": "MIT"
+}

@@ -2,9 +2,15 @@
  * Zero-dependency CSV/TSV parser mirroring Haskell's `Hodge.IO.CsvParser`.
  *
  * Guarantees identical deterministic 1-based node/item IDs (sorted ascending
- * by UTF-16/lexicographic label order) so browser visualizations and `hodge-cli`
+ * by Unicode code-point order) so browser visualizations and `hodge-cli`
  * produce matching IDs and results on any delimited table.
  */
+
+/** @typedef {import("./hodge-wasm.d.ts").DecompositionRequest} DecompositionRequest */
+/** @typedef {import("./hodge-wasm.d.ts").HodgeRankRequest} HodgeRankRequest */
+/** @typedef {import("./hodge-wasm.d.ts").LabeledEdgeRow} LabeledEdgeRow */
+/** @typedef {import("./hodge-wasm.d.ts").ParsedDelimitedResult} ParsedDelimitedResult */
+/** @typedef {import("./hodge-wasm.d.ts").SolverOptions} SolverOptions */
 
 const VALUE_HEADERS = new Set([
   "score",
@@ -21,6 +27,10 @@ const VALUE_HEADERS = new Set([
   "y",
 ]);
 
+/**
+ * @param {string} line
+ * @returns {"," | "\t"}
+ */
 function detectDelimiter(line) {
   let inQuotes = false;
   for (let i = 0; i < line.length; i++) {
@@ -34,7 +44,14 @@ function detectDelimiter(line) {
   return ",";
 }
 
+/**
+ * @param {string} line
+ * @param {"," | "\t"} delim
+ * @param {number} lineNo
+ * @returns {{ ok: true, fields: string[] } | { ok: false, error: string }}
+ */
 function splitCsvLine(line, delim, lineNo) {
+  /** @type {string[]} */
   const fields = [];
   let i = 0;
   const len = line.length;
@@ -73,7 +90,7 @@ function splitCsvLine(line, delim, lineNo) {
         if (i === len) fields.push("");
       }
     } else {
-      let start = i;
+      const start = i;
       while (i < len && line[i] !== delim) i++;
       fields.push(line.slice(start, i).trim());
       if (i < len && line[i] === delim) {
@@ -88,6 +105,10 @@ function splitCsvLine(line, delim, lineNo) {
 
 const STRICT_FINITE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
+/**
+ * @param {string} raw
+ * @returns {number | null}
+ */
 function parseStrictFiniteDouble(raw) {
   const trimmed = raw.trim();
   if (!STRICT_FINITE_NUMBER_RE.test(trimmed)) return null;
@@ -96,12 +117,17 @@ function parseStrictFiniteDouble(raw) {
   return value === 0 ? 0 : value;
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
 function compareCodePoints(a, b) {
   let i = 0;
   let j = 0;
   while (i < a.length && j < b.length) {
-    const cpA = a.codePointAt(i);
-    const cpB = b.codePointAt(j);
+    const cpA = a.codePointAt(i) ?? 0;
+    const cpB = b.codePointAt(j) ?? 0;
     if (cpA !== cpB) return cpA < cpB ? -1 : 1;
     i += cpA > 0xffff ? 2 : 1;
     j += cpB > 0xffff ? 2 : 1;
@@ -109,11 +135,19 @@ function compareCodePoints(a, b) {
   return a.length - b.length;
 }
 
+/**
+ * @param {string} s
+ * @returns {boolean}
+ */
 function isHeaderToken(s) {
   const t = s.trim().toLowerCase();
   return t.length > 0 && /^[\p{L}_\- ]+$/u.test(t);
 }
 
+/**
+ * @param {string[]} fields
+ * @returns {boolean}
+ */
 function isHeaderRow(fields) {
   if (fields.length === 3) {
     return (
@@ -138,9 +172,11 @@ function isHeaderRow(fields) {
  *
  * @param {string} rawText
  * @param {"," | "\t" | null} [delimiter=null]
+ * @returns {ParsedDelimitedResult}
  */
 export function parseDelimitedTable(rawText, delimiter = null) {
   const rawLines = rawText.replace(/\r/g, "").split("\n");
+  /** @type {{ lineNo: number, line: string }[]} */
   const meaningful = [];
   for (let idx = 0; idx < rawLines.length; idx++) {
     const stripped = rawLines[idx].trim();
@@ -160,6 +196,7 @@ export function parseDelimitedTable(rawText, delimiter = null) {
   }
 
   const delim = delimiter ?? detectDelimiter(meaningful[0].line);
+  /** @type {{ lineNo: number, fields: string[] }[]} */
   const parsed = [];
   for (const entry of meaningful) {
     const res = splitCsvLine(entry.line, delim, entry.lineNo);
@@ -170,6 +207,7 @@ export function parseDelimitedTable(rawText, delimiter = null) {
   }
 
   const startIdx = parsed.length > 0 && isHeaderRow(parsed[0].fields) ? 1 : 0;
+  /** @type {LabeledEdgeRow[]} */
   const rows = [];
 
   for (let k = startIdx; k < parsed.length; k++) {
@@ -229,7 +267,9 @@ export function parseDelimitedTable(rawText, delimiter = null) {
     new Set(rows.flatMap((r) => [r.from, r.to]))
   ).sort(compareCodePoints);
 
+  /** @type {Record<number, string>} */
   const idToLabel = {};
+  /** @type {Record<string, number>} */
   const labelToId = {};
   uniqueLabels.forEach((label, idx) => {
     const id = idx + 1;
@@ -242,6 +282,10 @@ export function parseDelimitedTable(rawText, delimiter = null) {
 
 /**
  * Converts a parsed labeled dataset into a 0.2.0.0 `HodgeRankRequest`.
+ *
+ * @param {Extract<ParsedDelimitedResult, { ok: true }>} dataset
+ * @param {SolverOptions} [solverOptions={}]
+ * @returns {HodgeRankRequest}
  */
 export function toHodgeRankRequest(dataset, solverOptions = {}) {
   const items = Object.keys(dataset.idToLabel).map(Number);
@@ -261,6 +305,10 @@ export function toHodgeRankRequest(dataset, solverOptions = {}) {
 
 /**
  * Converts a parsed labeled dataset into a 0.2.0.0 `DecompositionRequest`.
+ *
+ * @param {Extract<ParsedDelimitedResult, { ok: true }>} dataset
+ * @param {SolverOptions} [solverOptions={}]
+ * @returns {DecompositionRequest}
  */
 export function toDecompositionRequest(dataset, solverOptions = {}) {
   const nodes = Object.keys(dataset.idToLabel).map(Number);

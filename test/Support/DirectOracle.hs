@@ -95,7 +95,7 @@ symmetricEigen rows
                             writeArray v (r, q) (s * vrp + c * vrq)
                     goPairs p (q + 1) acc'
 
-        sweep 0
+        sweep (0 :: Int)
         evals <- mapM (\i -> readArray a (i, i)) [0 .. n - 1]
         evecs <- mapM (\col -> mapM (\row -> readArray v (row, col)) [0 .. n - 1]) [0 .. n - 1]
         return (evals, evecs)

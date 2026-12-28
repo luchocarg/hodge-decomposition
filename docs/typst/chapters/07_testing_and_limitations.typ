@@ -71,7 +71,7 @@ In `0.1.0.0`, several tests checked identities that held by construction (`rever
 - *Source key consistency:* every edge stored under adjacency key $u$ satisfies `sourceNode e == u`.
 - *Text parser coverage:* valid graphs, extra whitespace, negative/decimal flows, optional `@ weight`, and rejection of invalid input.
 - *Shared CSV/TSV parity fixtures (`test/fixtures/csv-parity.json`):* 26 valid, WDL, edge, and error fixtures executed identically by both `Hodge.IO.CsvParserSpec` (Haskell) and `scripts/csv-parity-test.mjs` (Node / `make csv-parity-test` / CI), verifying exact deterministic IDs, rows, and line-numbered error messages across both implementations.
-- *Native C-ABI & WASI smoke tests:* `Hodge.IO.FfiSpec` tests C-string marshalling and `nullPtr` safety natively, while `scripts/wasm-smoke-test.mjs` exercises the compiled `Engine.wasm` reactor in Node 20 WASI.
+- *Native C-ABI, CLI, & WASI SDK smoke tests:* `Hodge.IO.FfiSpec` tests C-string marshalling and `nullPtr` safety natively; `scripts/cli-test.py` (`make cli-test`, run in `ci.yml` and `engine-wasm.yml`) verifies the compiled `hodge-cli` binary across `--version`, `--text`, `--csv`, `--tsv`, and exit codes `0`/`1`; and `scripts/wasm-smoke-test.mjs` exercises the compiled `Engine.wasm` reactor end-to-end through `HodgeEngine` in `sdk/hodge-wasm.js` (including `decomposeCsv` and `hodgeRankCsv`).
 - *Manifest synchronization check:* `scripts/check-cabal-sync.py` (`make check-sync`, run in `ci.yml` and `engine-wasm.yml`) ensures `package.yaml` and `Engine.cabal` remain synchronized across metadata, flags, dependencies, and discovered modules.
 
 == Known Limitations and Future Roadmap

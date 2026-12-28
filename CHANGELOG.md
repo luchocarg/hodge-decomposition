@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2.0] — 2026-12-28
+
+### Added
+- **Automated WASM release workflow on `v*` tags (`.github/workflows/engine-wasm.yml`):** triggers full test, CLI test, WASM compilation, SDK smoke test, Typst PDF build, and GitHub Release uploads automatically on every `v*` tag push using `softprops/action-gh-release@v2` (replacing deprecated `marvinpinto/action-automatic-releases@latest`).
+- **End-to-end `hodge-cli` binary test suite (`scripts/cli-test.py`, `make cli-test`):** verifies `--version`, `--help`, JSON/stdin/file modes, `--text`, `--csv`, `--tsv`, `--tolerance`, `--max-iterations`, label attachment/omission, and exit codes `0`/`1` in CI and Docker.
+- **SDK package manifest & CI TypeScript validation (`sdk/package.json`, `sdk/tsconfig.json`, `scripts/sdk-typecheck.ts`, `make sdk-typecheck`):** exposes `hodge-decomposition-sdk` as a clean ESM package with `"types"`/`"exports"` and strictly validates `sdk/hodge-wasm.d.ts`, `sdk/hodge-wasm.js`, and `sdk/csv-parser.js` via `tsc --noEmit` (`checkJs: true`, `strict: true`) in CI.
+
+### Changed
+- **Enabled GHC `-Wall` across all targets (`package.yaml`, `Engine.cabal`):** activated `-Wall` globally (with zero warnings across library, executables, tests, and benchmarks) and extended `scripts/check-cabal-sync.py` to verify global `ghc-options`.
+- **SDK-backed WASM smoke test (`scripts/wasm-smoke-test.mjs`):** imports and tests `HodgeEngine` from `sdk/hodge-wasm.js` directly against compiled `Engine.wasm` (including `decomposeCsv`, `hodgeRankCsv`, and error envelopes).
+- **Type-safe CLI format split (`app/cli/Main.hs`):** unified shared flag parsing into `parseCommandArgs` and split `DecomposeFormat` vs. `RankFormat`, eliminating the unreachable `FormatText` branch in `CmdRank`.
+
 ## [0.2.1.0] — 2026-12-28
 
 ### Added

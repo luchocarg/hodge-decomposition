@@ -16,24 +16,24 @@ mkEdge eid u v f w = InternalEdge
     }
 
 expectErrorCode :: String -> ErrorCode -> Either ValidationError a -> IO Bool
-expectErrorCode label expected res = case res of
+expectErrorCode msg expected res = case res of
     Left err | validationErrorCode err == expected -> do
-        putStrLn ("  [OK] " ++ label)
+        putStrLn ("  [OK] " ++ msg)
         return True
     Left err -> do
-        putStrLn ("  [FAIL] " ++ label ++ " — expected " ++ show expected ++ ", got " ++ show (validationErrorCode err))
+        putStrLn ("  [FAIL] " ++ msg ++ " — expected " ++ show expected ++ ", got " ++ show (validationErrorCode err))
         return False
     Right _ -> do
-        putStrLn ("  [FAIL] " ++ label ++ " — expected error " ++ show expected ++ ", got Right")
+        putStrLn ("  [FAIL] " ++ msg ++ " — expected error " ++ show expected ++ ", got Right")
         return False
 
 expectValid :: String -> Either ValidationError a -> IO Bool
-expectValid label res = case res of
+expectValid msg res = case res of
     Right _ -> do
-        putStrLn ("  [OK] " ++ label)
+        putStrLn ("  [OK] " ++ msg)
         return True
     Left err -> do
-        putStrLn ("  [FAIL] " ++ label ++ " — unexpected error: " ++ show err)
+        putStrLn ("  [FAIL] " ++ msg ++ " — unexpected error: " ++ show err)
         return False
 
 prop_generatedWeightedValid :: ComputationalGraph -> Property

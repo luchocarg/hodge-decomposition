@@ -7,8 +7,8 @@ import Hodge.Math.LinearSolver
 import Support.DirectOracle (solveDirectPseudoInverse)
 
 checkAssert :: String -> Bool -> IO Bool
-checkAssert label cond = do
-    putStrLn $ (if cond then "  [OK] " else "  [FAIL] ") ++ label
+checkAssert msg cond = do
+    putStrLn $ (if cond then "  [OK] " else "  [FAIL] ") ++ msg
     return cond
 
 -- | Dense symmetric matrix-vector multiply for small test operators.
@@ -70,8 +70,8 @@ prop_pcgMatchesDirectOracleSPD =
             PCGResult xPcg diags = solvePCG cfg op bArr
             xDirect = solveDirectPseudoInverse aRows bs
             maxDiff = maximum (0.0 : zipWith (\a b -> abs (a - b)) (elems xPcg) xDirect)
-            scale = maximum (1.0 : map abs xDirect)
-            tol = 1e-9 * scale
+            normScale = maximum (1.0 : map abs xDirect)
+            tol = 1e-9 * normScale
         in counterexample ("PCG vs direct SPD oracle mismatch: maxDiff=" ++ show maxDiff
                            ++ ", tol=" ++ show tol ++ ", diags=" ++ show diags) $
             solverConverged diags && maxDiff < tol
@@ -104,8 +104,8 @@ prop_pcgMatchesDirectOracleLaplacian =
             PCGResult xPcg diags = solvePCG cfg op bArr
             xDirect = solveDirectPseudoInverse lapRows bs
             maxDiff = maximum (0.0 : zipWith (\a b -> abs (a - b)) (elems xPcg) xDirect)
-            scale = maximum (1.0 : map abs xDirect)
-            tol = 1e-9 * scale
+            normScale = maximum (1.0 : map abs xDirect)
+            tol = 1e-9 * normScale
         in counterexample ("PCG vs direct Laplacian oracle mismatch: maxDiff=" ++ show maxDiff
                            ++ ", tol=" ++ show tol ++ ", diags=" ++ show diags) $
             solverConverged diags && maxDiff < tol

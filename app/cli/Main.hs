@@ -13,16 +13,22 @@ import System.Exit (exitFailure, exitSuccess)
 import System.IO (hPutStrLn, stderr)
 import Text.Read (readMaybe)
 
-data InputFormat
-    = FormatJson
-    | FormatText
-    | FormatCsv
-    | FormatTsv
+data DecomposeFormat
+    = DecompJson
+    | DecompText
+    | DecompCsv
+    | DecompTsv
+    deriving (Show, Eq)
+
+data RankFormat
+    = RankJson
+    | RankCsv
+    | RankTsv
     deriving (Show, Eq)
 
 data CliCommand
-    = CmdDecompose !InputFormat !Dom.SolverConfig !(Maybe FilePath)
-    | CmdRank !InputFormat !Dom.SolverConfig !(Maybe FilePath)
+    = CmdDecompose !DecomposeFormat !Dom.SolverConfig !(Maybe FilePath)
+    | CmdRank !RankFormat !Dom.SolverConfig !(Maybe FilePath)
     | CmdHelp
     | CmdVersion
     deriving (Show, Eq)
@@ -39,24 +45,23 @@ main = do
             putStrLn usageText
             exitSuccess
         Right CmdVersion -> do
-            putStrLn "hodge-cli 0.2.1.0"
+            putStrLn "hodge-cli 0.2.2.0"
             exitSuccess
         Right (CmdDecompose fmt cfg mPath) -> do
             inputBytes <- readInput mPath
             let (ok, outputBytes) = case fmt of
-                    FormatJson -> Api.handleDecompositionJson inputBytes
-                    FormatText -> Api.handleDecompositionText cfg (T.unpack (decodeUtf8Lenient inputBytes))
-                    FormatCsv  -> Api.handleDecompositionCsv cfg (Just ',') (decodeUtf8Lenient inputBytes)
-                    FormatTsv  -> Api.handleDecompositionCsv cfg (Just '\t') (decodeUtf8Lenient inputBytes)
+                    DecompJson -> Api.handleDecompositionJson inputBytes
+                    DecompText -> Api.handleDecompositionText cfg (T.unpack (decodeUtf8Lenient inputBytes))
+                    DecompCsv  -> Api.handleDecompositionCsv cfg (Just ',') (decodeUtf8Lenient inputBytes)
+                    DecompTsv  -> Api.handleDecompositionCsv cfg (Just '\t') (decodeUtf8Lenient inputBytes)
             BSLC.putStrLn outputBytes
             if ok then exitSuccess else exitFailure
         Right (CmdRank fmt cfg mPath) -> do
             inputBytes <- readInput mPath
             let (ok, outputBytes) = case fmt of
-                    FormatJson -> Api.handleHodgeRankJson inputBytes
-                    FormatCsv  -> Api.handleHodgeRankCsv cfg (Just ',') (decodeUtf8Lenient inputBytes)
-                    FormatTsv  -> Api.handleHodgeRankCsv cfg (Just '\t') (decodeUtf8Lenient inputBytes)
-                    FormatText -> Api.handleHodgeRankCsv cfg Nothing (decodeUtf8Lenient inputBytes)
+                    RankJson -> Api.handleHodgeRankJson inputBytes
+                    RankCsv  -> Api.handleHodgeRankCsv cfg (Just ',') (decodeUtf8Lenient inputBytes)
+                    RankTsv  -> Api.handleHodgeRankCsv cfg (Just '\t') (decodeUtf8Lenient inputBytes)
             BSLC.putStrLn outputBytes
             if ok then exitSuccess else exitFailure
 
@@ -72,69 +77,59 @@ parseArgs []                 = Right CmdHelp
 parseArgs ["-h"]             = Right CmdHelp
 parseArgs ["--help"]         = Right CmdHelp
 parseArgs ["--version"]      = Right CmdVersion
-parseArgs ("decompose":rest) = parseDecomposeArgs FormatJson Dom.defaultSolverConfig Nothing rest
-parseArgs ("rank":rest)      = parseRankArgs FormatJson Dom.defaultSolverConfig Nothing rest
+parseArgs ("decompose":rest) =
+    parseCommandArgs "decompose" parseDecomposeFlag CmdDecompose DecompJson Dom.defaultSolverConfig Nothing rest
+parseArgs ("rank":rest)      =
+    parseCommandArgs "rank" parseRankFlag CmdRank RankJson Dom.defaultSolverConfig Nothing rest
 parseArgs (unknown:_)        = Left ("Unknown command: " ++ unknown)
 
-parseDecomposeArgs :: InputFormat -> Dom.SolverConfig -> Maybe FilePath -> [String] -> Either String CliCommand
-parseDecomposeArgs fmt cfg mPath [] = Right (CmdDecompose fmt cfg mPath)
-parseDecomposeArgs _ _ _ ("-h":_) = Right CmdHelp
-parseDecomposeArgs _ _ _ ("--help":_) = Right CmdHelp
-parseDecomposeArgs _ cfg mPath ("--text":rest) =
-    parseDecomposeArgs FormatText cfg mPath rest
-parseDecomposeArgs _ cfg mPath ("--csv":rest) =
-    parseDecomposeArgs FormatCsv cfg mPath rest
-parseDecomposeArgs _ cfg mPath ("--tsv":rest) =
-    parseDecomposeArgs FormatTsv cfg mPath rest
-parseDecomposeArgs fmt cfg mPath ("--tolerance":valStr:rest) =
-    case readMaybe valStr of
-        Just tol -> parseDecomposeArgs fmt (cfg { Dom.solverTolerance = tol }) mPath rest
-        Nothing  -> Left ("Invalid --tolerance value: " ++ valStr)
-parseDecomposeArgs _ _ _ ["--tolerance"] =
-    Left "Missing value for --tolerance"
-parseDecomposeArgs fmt cfg mPath ("--max-iterations":valStr:rest) =
-    case readMaybe valStr of
-        Just n  -> parseDecomposeArgs fmt (cfg { Dom.solverMaxIterations = Just n }) mPath rest
-        Nothing -> Left ("Invalid --max-iterations value: " ++ valStr)
-parseDecomposeArgs _ _ _ ["--max-iterations"] =
-    Left "Missing value for --max-iterations"
-parseDecomposeArgs _ _ _ (flag@('-':_):_) =
-    Left ("Unknown option for decompose: " ++ flag)
-parseDecomposeArgs fmt cfg Nothing (path:rest) =
-    parseDecomposeArgs fmt cfg (Just path) rest
-parseDecomposeArgs _ _ (Just _) (extra:_) =
-    Left ("Unexpected extra argument: " ++ extra)
+parseDecomposeFlag :: String -> Maybe DecomposeFormat
+parseDecomposeFlag "--text" = Just DecompText
+parseDecomposeFlag "--csv"  = Just DecompCsv
+parseDecomposeFlag "--tsv"  = Just DecompTsv
+parseDecomposeFlag _        = Nothing
 
-parseRankArgs :: InputFormat -> Dom.SolverConfig -> Maybe FilePath -> [String] -> Either String CliCommand
-parseRankArgs fmt cfg mPath [] = Right (CmdRank fmt cfg mPath)
-parseRankArgs _ _ _ ("-h":_) = Right CmdHelp
-parseRankArgs _ _ _ ("--help":_) = Right CmdHelp
-parseRankArgs _ cfg mPath ("--csv":rest) =
-    parseRankArgs FormatCsv cfg mPath rest
-parseRankArgs _ cfg mPath ("--tsv":rest) =
-    parseRankArgs FormatTsv cfg mPath rest
-parseRankArgs fmt cfg mPath ("--tolerance":valStr:rest) =
+parseRankFlag :: String -> Maybe RankFormat
+parseRankFlag "--csv" = Just RankCsv
+parseRankFlag "--tsv" = Just RankTsv
+parseRankFlag _       = Nothing
+
+parseCommandArgs :: String
+                 -> (String -> Maybe fmt)
+                 -> (fmt -> Dom.SolverConfig -> Maybe FilePath -> CliCommand)
+                 -> fmt
+                 -> Dom.SolverConfig
+                 -> Maybe FilePath
+                 -> [String]
+                 -> Either String CliCommand
+parseCommandArgs _ _ mkCmd fmt cfg mPath [] =
+    Right (mkCmd fmt cfg mPath)
+parseCommandArgs _ _ _ _ _ _ ("-h":_) = Right CmdHelp
+parseCommandArgs _ _ _ _ _ _ ("--help":_) = Right CmdHelp
+parseCommandArgs cmd parseFmt mkCmd fmt cfg mPath ("--tolerance":valStr:rest) =
     case readMaybe valStr of
-        Just tol -> parseRankArgs fmt (cfg { Dom.solverTolerance = tol }) mPath rest
+        Just tol -> parseCommandArgs cmd parseFmt mkCmd fmt (cfg { Dom.solverTolerance = tol }) mPath rest
         Nothing  -> Left ("Invalid --tolerance value: " ++ valStr)
-parseRankArgs _ _ _ ["--tolerance"] =
+parseCommandArgs _ _ _ _ _ _ ["--tolerance"] =
     Left "Missing value for --tolerance"
-parseRankArgs fmt cfg mPath ("--max-iterations":valStr:rest) =
+parseCommandArgs cmd parseFmt mkCmd fmt cfg mPath ("--max-iterations":valStr:rest) =
     case readMaybe valStr of
-        Just n  -> parseRankArgs fmt (cfg { Dom.solverMaxIterations = Just n }) mPath rest
+        Just n  -> parseCommandArgs cmd parseFmt mkCmd fmt (cfg { Dom.solverMaxIterations = Just n }) mPath rest
         Nothing -> Left ("Invalid --max-iterations value: " ++ valStr)
-parseRankArgs _ _ _ ["--max-iterations"] =
+parseCommandArgs _ _ _ _ _ _ ["--max-iterations"] =
     Left "Missing value for --max-iterations"
-parseRankArgs _ _ _ (flag@('-':_):_) =
-    Left ("Unknown option for rank: " ++ flag)
-parseRankArgs fmt cfg Nothing (path:rest) =
-    parseRankArgs fmt cfg (Just path) rest
-parseRankArgs _ _ (Just _) (extra:_) =
+parseCommandArgs cmd parseFmt mkCmd _ cfg mPath (flag@('-':_):rest) =
+    case parseFmt flag of
+        Just fmt' -> parseCommandArgs cmd parseFmt mkCmd fmt' cfg mPath rest
+        Nothing   -> Left ("Unknown option for " ++ cmd ++ ": " ++ flag)
+parseCommandArgs cmd parseFmt mkCmd fmt cfg Nothing (path:rest) =
+    parseCommandArgs cmd parseFmt mkCmd fmt cfg (Just path) rest
+parseCommandArgs _ _ _ _ _ (Just _) (extra:_) =
     Left ("Unexpected extra argument: " ++ extra)
 
 usageText :: String
 usageText = unlines
-    [ "hodge-cli 0.2.1.0 — Combinatorial Hodge Decomposition & HodgeRank CLI"
+    [ "hodge-cli 0.2.2.0 — Combinatorial Hodge Decomposition & HodgeRank CLI"
     , ""
     , "Usage:"
     , "  hodge-cli decompose [--text | --csv | --tsv] [--tolerance NUM] [--max-iterations INT] [FILE]"

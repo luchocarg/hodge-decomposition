@@ -6,8 +6,8 @@ import Hodge.Domain.Types
 import Hodge.Rank.HodgeRank (aggregateComparisons, computeHodgeRank, computeHodgeRankWithConfig)
 
 runUnit :: String -> Bool -> IO Bool
-runUnit label ok = do
-    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ label
+runUnit msg ok = do
+    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ msg
     return ok
 
 mkComp :: Int -> Int -> Double -> Double -> PairwiseComparison

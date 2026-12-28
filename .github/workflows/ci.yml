@@ -25,6 +25,9 @@ jobs:
       - name: Run JS SDK CSV/TSV parity test
         run: node scripts/csv-parity-test.mjs
 
+      - name: Type-check JS/TS SDK declarations (tsc --noEmit)
+        run: npx --yes -p typescript@5.7 tsc --noEmit -p sdk/tsconfig.json
+
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: '9.4'
@@ -43,6 +46,7 @@ jobs:
           cabal update
           cabal build all --enable-tests
           cabal test Engine-test --test-show-details=direct
+          python3 scripts/cli-test.py "$(cabal list-bin exe:hodge-cli)"
 
   docs:
     name: Build Typst Specification PDF

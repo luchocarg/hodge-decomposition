@@ -15,6 +15,25 @@ import {
   toHodgeRankRequest,
 } from "./csv-parser.js";
 
+/** @typedef {import("./hodge-wasm.d.ts").ApiResponse<import("./hodge-wasm.d.ts").DecompositionResult>} DecompositionApiResponse */
+/** @typedef {import("./hodge-wasm.d.ts").ApiResponse<import("./hodge-wasm.d.ts").HodgeRankResult>} HodgeRankApiResponse */
+/** @typedef {import("./hodge-wasm.d.ts").CsvOptions} CsvOptions */
+/** @typedef {import("./hodge-wasm.d.ts").DecompositionRequest} DecompositionRequest */
+/** @typedef {import("./hodge-wasm.d.ts").HodgeRankRequest} HodgeRankRequest */
+/** @typedef {import("./hodge-wasm.d.ts").WasiPreview1Like} WasiPreview1Like */
+
+/**
+ * @typedef {{
+ *   memory: WebAssembly.Memory;
+ *   malloc: (size: number) => number;
+ *   free: (ptr: number) => void;
+ *   hs_init: (argc: number, argv: number) => void;
+ *   run_decomposition: (ptr: number) => number;
+ *   run_hodgerank: (ptr: number) => number;
+ *   free_haskell_string: (ptr: number) => void;
+ * }} HodgeWasmExports
+ */
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -28,6 +47,11 @@ const REQUIRED_EXPORTS = [
   "free_haskell_string",
 ];
 
+/**
+ * @param {WebAssembly.Memory} memory
+ * @param {number} ptr
+ * @returns {string}
+ */
 function readCString(memory, ptr) {
   const bytes = new Uint8Array(memory.buffer);
   let end = ptr;
@@ -39,7 +63,9 @@ function readCString(memory, ptr) {
 
 export class HodgeEngine {
   constructor() {
+    /** @type {WebAssembly.Instance | null} */
     this._instance = null;
+    /** @type {HodgeWasmExports | null} */
     this._exports = null;
     this._initialized = false;
   }
@@ -53,7 +79,8 @@ export class HodgeEngine {
    * or pre-compiled WebAssembly.Module.
    *
    * @param {string | URL | Response | ArrayBuffer | Uint8Array | WebAssembly.Module} wasmSource
-   * @param {{ wasiImport: WebAssembly.ModuleImports, initialize: (instance: WebAssembly.Instance) => void }} wasi
+   * @param {WasiPreview1Like} wasi
+   * @returns {Promise<this>}
    */
   async init(wasmSource, wasi) {
     if (this._initialized) return this;
@@ -63,6 +90,7 @@ export class HodgeEngine {
       );
     }
 
+    /** @type {WebAssembly.Module} */
     let module;
     if (wasmSource instanceof WebAssembly.Module) {
       module = wasmSource;
@@ -78,7 +106,7 @@ export class HodgeEngine {
       }
       module = await WebAssembly.compile(await wasmSource.arrayBuffer());
     } else {
-      module = await WebAssembly.compile(wasmSource);
+      module = await WebAssembly.compile(/** @type {BufferSource} */ (wasmSource));
     }
 
     const instance = await WebAssembly.instantiate(module, {
@@ -87,13 +115,14 @@ export class HodgeEngine {
 
     wasi.initialize(instance);
 
-    const exports = instance.exports;
+    const rawExports = instance.exports;
     for (const sym of REQUIRED_EXPORTS) {
-      if (!(sym in exports)) {
+      if (!(sym in rawExports)) {
         throw new Error(`Engine.wasm is missing required export: '${sym}'`);
       }
     }
 
+    const exports = /** @type {HodgeWasmExports} */ (/** @type {unknown} */ (rawExports));
     exports.hs_init(0, 0);
     this._instance = instance;
     this._exports = exports;
@@ -104,9 +133,13 @@ export class HodgeEngine {
   /**
    * Invokes a raw JSON WASM endpoint (`run_decomposition` or `run_hodgerank`).
    * Calls are synchronous and serialized on the JS main thread.
+   *
+   * @param {"run_decomposition" | "run_hodgerank"} fnName
+   * @param {string | object} payload
+   * @returns {any}
    */
   _callEndpoint(fnName, payload) {
-    if (!this._initialized) {
+    if (!this._initialized || !this._exports) {
       throw new Error("HodgeEngine is not initialized. Call `await engine.init(...)` first.");
     }
     const exports = this._exports;
@@ -141,6 +174,9 @@ export class HodgeEngine {
 
   /**
    * Runs three-term combinatorial Hodge decomposition (`run_decomposition`).
+   *
+   * @param {DecompositionRequest | string} request
+   * @returns {DecompositionApiResponse}
    */
   decompose(request) {
     return this._callEndpoint("run_decomposition", request);
@@ -148,6 +184,9 @@ export class HodgeEngine {
 
   /**
    * Runs HodgeRank pairwise statistical ranking (`run_hodgerank`).
+   *
+   * @param {HodgeRankRequest | string} request
+   * @returns {HodgeRankApiResponse}
    */
   hodgeRank(request) {
     return this._callEndpoint("run_hodgerank", request);
@@ -157,6 +196,10 @@ export class HodgeEngine {
    * Parses labeled CSV/TSV edge flows (`from,to,flow[,weight]`), executes
    * `run_decomposition`, and attaches `result.labels` mapping numeric IDs back
    * to their original string labels.
+   *
+   * @param {string} csvText
+   * @param {CsvOptions} [options={}]
+   * @returns {DecompositionApiResponse}
    */
   decomposeCsv(csvText, options = {}) {
     const parsed = parseDelimitedTable(csvText, options.delimiter ?? null);
@@ -174,6 +217,10 @@ export class HodgeEngine {
   /**
    * Parses labeled CSV/TSV pairwise comparisons (`from,to,score[,weight]`),
    * executes `run_hodgerank`, and attaches `result.labels` + `result.decomposition.labels`.
+   *
+   * @param {string} csvText
+   * @param {CsvOptions} [options={}]
+   * @returns {HodgeRankApiResponse}
    */
   hodgeRankCsv(csvText, options = {}) {
     const parsed = parseDelimitedTable(csvText, options.delimiter ?? null);

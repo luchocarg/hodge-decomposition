@@ -437,8 +437,8 @@ mkGraph ns es =
     in ComputationalGraph $ foldr (\e acc -> Map.insertWith (++) (sourceNode e) [e] acc) base edges
 
 runUnit :: String -> Bool -> IO Bool
-runUnit label ok = do
-    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ label
+runUnit msg ok = do
+    putStrLn $ "  [" ++ (if ok then "OK" else "FAIL") ++ "] " ++ msg
     return ok
 
 test_deterministicBenchmarks :: IO Bool

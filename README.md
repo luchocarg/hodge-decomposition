@@ -2,7 +2,7 @@
 
 Haskell and WebAssembly engine for combinatorial Hodge decomposition and HodgeRank on weighted oriented graphs.
 
-> **Status:** `0.2.1.0`. Full three-term combinatorial Hodge decomposition (`gradient + curl + harmonic`), pure Haskell Preconditioned Conjugate Gradient (PCG) solvers for $L_0$ and $L_2$, HodgeRank statistical ranking, simplified `0.2.0.0` JSON API/WASM ABI, labeled CSV/TSV support + JS/TS WASM SDK, native `hodge-cli`, and English Typst technical specification are implemented and verified in `main`.
+> **Status:** `0.2.2.0`. Full three-term combinatorial Hodge decomposition (`gradient + curl + harmonic`), pure Haskell Preconditioned Conjugate Gradient (PCG) solvers for $L_0$ and $L_2$, HodgeRank statistical ranking, simplified `0.2.0.0` JSON API/WASM ABI, labeled CSV/TSV support + JS/TS WASM SDK, native `hodge-cli`, and English Typst technical specification are implemented and verified in `main`.
 
 ## Quick Start (Docker)
 
@@ -11,8 +11,10 @@ Build the reproducible Haskell 9.4 image and run the test suite without installi
 ```sh
 make docker-build
 make test
+make cli-test
 make check-sync
 make csv-parity-test
+make sdk-typecheck
 make bench
 ```
 
