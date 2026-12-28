@@ -51,6 +51,11 @@ jobs:
           wasm32-wasi-cabal build exe:Engine
           cp $(find dist-newstyle -name "Engine.wasm" -type f | head -n 1) ./Engine.wasm
 
+      - name: Setup Node.js for WASI Smoke Test
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Smoke Test Compiled Engine.wasm (Node WASI)
         run: node scripts/wasm-smoke-test.mjs ./Engine.wasm
 

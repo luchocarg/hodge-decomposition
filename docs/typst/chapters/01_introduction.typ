@@ -23,5 +23,5 @@ The initial `0.1.0.0` prototype demonstrated an end-to-end Haskell-to-WASM pipel
 )
 
 #remark("Scope of This Document")[
-  @sec:math through @sec:api define the complete target specification for `0.2.0.0` as developed across the parallel Git worktrees (`feat/pcg-solver`, `feat/hodge-3term-rank`, and `feat/api-v2-cli`). Where current `main` behavior still reflects the restructured `0.1.0.0` baseline prior to manual feature merges, this document explicitly distinguishes baseline behavior from the `0.2.0.0` target contract.
+  @sec:math through @sec:testing document the complete `0.2.0.0` architecture, mathematical model, numerical methods, empirical benchmarks, JSON/WASM/CLI contracts, and verification suite implemented in `main`.
 ]

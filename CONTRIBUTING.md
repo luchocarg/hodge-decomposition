@@ -19,28 +19,23 @@ You do not need a local GHC installation to build or test the project:
 make docker-build   # Build the Haskell 9.4 image once (caches Cabal dependencies)
 make build          # Compile library, executables, and tests
 make test           # Run Engine-test suite
+make bench          # Run lightweight PCG vs. Jacobi benchmark
 make shell          # Interactive shell inside the Haskell container
-make docs           # Compile docs/typst/main.typ to PDF (when on docs/typst-spec or after merge)
+make docs           # Compile docs/typst/main.typ to docs/typst/hodge-engine-spec.pdf
 ```
 
 ## Git Worktree Workflow
 
-Feature tracks are developed in parallel sibling worktrees under `../hodge-worktrees/`:
-
-| Worktree | Branch | Focus |
-| --- | --- | --- |
-| `../hodge-worktrees/typst-spec` | `docs/typst-spec` | Technical specification in English Typst |
-| `../hodge-worktrees/pcg-solver` | `feat/pcg-solver` | Validation, PCG solver, weighted $L_0$, disconnected components |
-| `../hodge-worktrees/hodge-3term-rank` | `feat/hodge-3term-rank` | 2-simplices, $L_2$ curl solve, 3-term Hodge & HodgeRank |
-| `../hodge-worktrees/api-v2-cli` | `feat/api-v2-cli` | Simplified JSON API `0.2.0.0`, WASM exports, `hodge-cli` |
-
-Useful commands:
+For parallel feature development, create isolated sibling worktrees under `../hodge-worktrees/`:
 
 ```sh
+git worktree add -b feat/<feature-name> ../hodge-worktrees/<feature-name> main
 git worktree list
 # Inside any worktree, build and test directly using the shared Docker image:
 make test
 ```
+
+Remove merged worktrees once integrated into `main` (`git worktree remove ../hodge-worktrees/<feature-name>`).
 
 ## Package Configuration
 
