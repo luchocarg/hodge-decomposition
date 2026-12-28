@@ -69,28 +69,14 @@ tests = do
                         [] -> False
             _ -> False
 
-    -- 4. Real-world HodgeRank: 2024 Six Nations Championship
-    snBytes <- BS.readFile "examples/six_nations_2024.json"
-    snRes <- callCStringEndpoint runHodgeRankCString snBytes :: IO (Either String (ApiResponseDto HodgeRankResultDto))
-    r4 <- runUnit "FFI run_hodgerank on examples/six_nations_2024.json (Ireland #1, 64.1% R^2)" $
-        case snRes of
-            Right (ApiSuccess dto) ->
-                let m = hrResMetrics dto
-                in length (hrResRanking dto) == 6
-                   && rankEntryItem (head (hrResRanking dto)) == 1
-                   && abs (hrMetricsGlobalConsistency m - 0.6409323632444085) < 1e-9
-                   && abs (hrMetricsLocalInconsistency m - 0.3590676367555916) < 1e-9
-                   && abs (hrMetricsGlobalInconsistency m) < 1e-9
-            _ -> False
-
-    -- 5. Null pointer safety + UTF-8 error envelope escaping
+    -- 4. Null pointer safety + UTF-8 error envelope escaping
     nullRes <- bracket (runDecompositionCString nullPtr) freeHaskellString $ \outPtr -> do
         outBytes <- BS.packCString outPtr
         return (eitherDecode (BSL.fromStrict outBytes) :: Either String (ApiResponseDto DecompositionResultDto))
     freeHaskellString nullPtr
-    r5 <- runUnit "FFI handles nullPtr safely and returns JSON_DECODE_ERROR" $
+    r4 <- runUnit "FFI handles nullPtr safely and returns JSON_DECODE_ERROR" $
         case nullRes of
             Right (ApiFailure err) -> apiErrorCode err == "JSON_DECODE_ERROR"
             _ -> False
 
-    return (and [r1, r2, r3, r4, r5])
+    return (and [r1, r2, r3, r4])

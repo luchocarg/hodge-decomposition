@@ -102,23 +102,9 @@ tests = do
                    && abs (topTriCurl - 3.0) < 1e-9
             _ -> False
 
-    -- 6. Real dataset: examples/six_nations_2024.csv
-    snCsv <- TIO.readFile "examples/six_nations_2024.csv"
-    let (okSn, bodySn) = handleHodgeRankCsv defaultSolverConfig (Just ',') snCsv
-    r6 <- runUnit "examples/six_nations_2024.csv ranks Ireland #1 with R^2=64.09% and 6 labels" $
-        okSn && case eitherDecode bodySn :: Either String (ApiResponseDto HodgeRankResultDto) of
-            Right (ApiSuccess dto) ->
-                let m = hrResMetrics dto
-                    lbls = maybe Map.empty id (hrResLabels dto)
-                    topLabel = Map.lookup (rankEntryItem (head (hrResRanking dto))) lbls
-                in Map.size lbls == 6
-                   && topLabel == Just "Ireland"
-                   && abs (hrMetricsGlobalConsistency m - 0.6409323632444085) < 1e-9
-            _ -> False
-
-    -- 7. Backward compatibility: numeric JSON requests omit "labels" key
+    -- 6. Backward compatibility: numeric JSON requests omit "labels" key
     let (_, numBody) = handleDecompositionJson "{\"nodes\":[1,2],\"edges\":[{\"id\":1,\"from\":1,\"to\":2,\"flow\":4.0}]}"
-    r7 <- runUnit "Numeric JSON endpoint omits optional \"labels\" key (100% 0.2.0.0 compatible)" $
+    r6 <- runUnit "Numeric JSON endpoint omits optional \"labels\" key (100% 0.2.0.0 compatible)" $
         not ("\"labels\"" `isInfixOf` BSLC.unpack numBody)
 
-    return (and [r1, r2, r3, r4, r5, r6, r7])
+    return (and [r1, r2, r3, r4, r5, r6])

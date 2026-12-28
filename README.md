@@ -58,7 +58,6 @@ Target `0.2.0.0` fixtures ready for testing the decomposition and HodgeRank pipe
 - [examples/hodgerank_tournament.json](examples/hodgerank_tournament.json) — Pairwise comparisons for HodgeRank
 - [examples/wc2022_group_e.json](examples/wc2022_group_e.json) / [wc2022_group_e.csv](examples/wc2022_group_e.csv) — Real-world HodgeRank: FIFA World Cup 2022 Group E (goal diff: 54.5% Condorcet curl)
 - [examples/wc2022_group_e_wdl.csv](examples/wc2022_group_e_wdl.csv) — FIFA World Cup 2022 Group E encoded as Win/Draw/Loss (`Japan` #1 contrast)
-- [examples/six_nations_2024.json](examples/six_nations_2024.json) / [six_nations_2024.csv](examples/six_nations_2024.csv) — Real-world HodgeRank: 2024 Six Nations Championship ($K_6$, 20 triangles)
 - [examples/sample.graph](examples/sample.graph) — Text syntax (`u -> v : flow`)
 
 ## JS/TS Client SDK (`sdk/`)

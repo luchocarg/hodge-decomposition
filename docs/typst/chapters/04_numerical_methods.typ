@@ -94,7 +94,6 @@ To contextualize absolute performance beyond internal Jacobi baselines, `Engine 
 #table(
   columns: (23%, 7%, 7%, 7%, 13%, 13%, 15%, 15%),
   [Dataset], [$n$], [$m$], [$|T|$], [Haskell 3-term], [Rust 3-term], [CRAN 3-term], [Hs vs. CRAN $L_0$],
-  [`six_nations_2024`], [6], [15], [20], [0.12 ms], [*0.03 ms*], [13.00 ms], [0.01 / 2.40 ms],
   [`sparse_n20`], [20], [59], [34], [0.35 ms], [*0.21 ms*], [8.20 ms], [0.09 / 3.00 ms],
   [`sparse_n50`], [50], [174], [59], [*0.97 ms*], [1.16 ms], [26.40 ms], [0.28 / 5.20 ms],
   [`sparse_n100`], [100], [349], [56], [*1.65 ms*], [2.71 ms], [48.60 ms], [0.67 / 5.20 ms],
