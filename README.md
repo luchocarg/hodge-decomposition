@@ -16,7 +16,7 @@ Haskell and WebAssembly engine for combinatorial Hodge decomposition and HodgeRa
 
 ### Cross-Language HodgeRank Benchmark (Pure Haskell PCG vs. Rust & CRAN R)
 
-3-term Hodge decomposition timings on identical unit-weight comparison graphs (AMD Ryzen 5 PRO 5650U; full table and methodology in [Section 4 of the spec](docs/typst/chapters/04_numerical_methods.typ)):
+3-term Hodge decomposition timings on identical unit-weight comparison graphs (AMD Ryzen 5 PRO 5650U; full table and methodology in [Section 4 of the spec PDF](https://luchocarg.github.io/hodge-decomposition/hodge-engine-spec.pdf)):
 
 | Dataset | $n$ | $m$ | $\lvert T \rvert$ | Haskell PCG (3-term) | Rust `hodge-consensus` (3-term) | CRAN R `hodgerank` (3-term) | Haskell vs. CRAN $L_0$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -28,7 +28,7 @@ Haskell and WebAssembly engine for combinatorial Hodge decomposition and HodgeRa
 
 ### Real-World HodgeRank: FIFA World Cup 2022 — Group E
 
-Reproducible directly via `hodge-cli rank --csv examples/wc2022_group_e.csv` and `examples/wc2022_group_e_wdl.csv` (see [Section 3 of the spec](docs/typst/chapters/03_hodgerank.typ)):
+Reproducible directly via `hodge-cli rank --csv examples/wc2022_group_e.csv` and `examples/wc2022_group_e_wdl.csv` (see [Section 3 of the spec PDF](https://luchocarg.github.io/hodge-decomposition/hodge-engine-spec.pdf)):
 
 | Encoding | #1 Ranked | $R^2$ (Global Consistency) | $\eta_{\text{local}}$ (Condorcet Curl) | $\eta_{\text{global}}$ (Harmonic) | Dominant Condorcet Cycle |
 |---|---|---:|---:|---:|---|
