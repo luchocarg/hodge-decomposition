@@ -4,7 +4,16 @@ import Test.QuickCheck
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
 import Hodge.Domain.Types
-import Support.Generators (genConnectedGraph)
+import Hodge.Math.Simplicial (findCliqueTriangles)
+import Support.Generators
+    ( genConnectedGraph
+    , genDisconnectedTwoNodeGraph
+    , genExtremeWeightRatioGraph
+    , genMultiK4Graph
+    , genPureTreeGraph
+    , genTriangleFreeCycleGraph
+    , genZeroFlowGraph
+    )
 
 prop_nonTrivial :: ComputationalGraph -> Property
 prop_nonTrivial (ComputationalGraph m) =
@@ -94,4 +103,29 @@ tests = do
     putStrLn "  Simple Graph"
     r6 <- isSuccess <$> quickCheckResult (forAll genConnectedGraph prop_noMultiEdges)
 
-    return $ and [r1, r2, r3, r4, r5, r6]
+    putStrLn "  Pathological Generators: Multi-K4 (>= 4 triangles)"
+    r7 <- isSuccess <$> quickCheckResult (forAll genMultiK4Graph $ \g ->
+        length (findCliqueTriangles g) >= 4)
+
+    putStrLn "  Pathological Generators: Extreme Weight Ratios (w_max / w_min >= 1e6)"
+    r8 <- isSuccess <$> quickCheckResult (forAll genExtremeWeightRatioGraph $ \(ComputationalGraph m) ->
+        let ws = map edgeWeight (concat (Map.elems m))
+        in not (null ws) && (maximum ws / minimum ws) >= 1e6)
+
+    putStrLn "  Pathological Generators: Pure Trees (|E| == |V| - 1, connected, 0 triangles)"
+    r9 <- isSuccess <$> quickCheckResult (forAll genPureTreeGraph $ \g@(ComputationalGraph m) ->
+        length (concat (Map.elems m)) == Map.size m - 1 && null (findCliqueTriangles g))
+
+    putStrLn "  Pathological Generators: Triangle-Free Cycles (|E| >= |V| >= 4, 0 triangles)"
+    r10 <- isSuccess <$> quickCheckResult (forAll genTriangleFreeCycleGraph $ \g@(ComputationalGraph m) ->
+        Map.size m >= 4 && length (concat (Map.elems m)) >= Map.size m && null (findCliqueTriangles g))
+
+    putStrLn "  Pathological Generators: Disconnected with Isolated 2-Node Components"
+    r11 <- isSuccess <$> quickCheckResult (forAll genDisconnectedTwoNodeGraph $ \(ComputationalGraph m) ->
+        Map.size m >= 4 && not (null (concat (Map.elems m))))
+
+    putStrLn "  Pathological Generators: Degenerate Zero-Flow (||f||_w^2 == 0)"
+    r12 <- isSuccess <$> quickCheckResult (forAll genZeroFlowGraph $ \(ComputationalGraph m) ->
+        all (\e -> currentFlow e == 0.0) (concat (Map.elems m)))
+
+    return $ and [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12]

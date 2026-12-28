@@ -3,7 +3,7 @@
 #show: spec-doc.with(
   title: "Hodge-Decomposition & HodgeRank Engine",
   subtitle: "Combinatorial Hodge Theory, Preconditioned Conjugate Gradient Solvers, Layered Haskell Architecture, and WebAssembly Contract",
-  version: "0.2.0.0",
+  version: "0.2.1.0",
   date: "2026",
 )
 

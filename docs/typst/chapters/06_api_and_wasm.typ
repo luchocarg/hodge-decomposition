@@ -127,6 +127,10 @@ If `items` is omitted, the item universe is inferred from `comparisons`. Multipl
 }
 ```
 
+#remark("Optional String Label Dictionary (Labeled CSV/TSV)")[
+  Both `DecompositionResult` and `HodgeRankResult` support an optional `"labels"` object (`Record<string, string>`, mapping 1-based numeric IDs back to original string labels). Standard numeric JSON calls omit `"labels"` completely (`omitNothingFields = True`), preserving 100% `0.2.0.0` backward compatibility; labeled CSV/TSV pipelines (`hodge-cli --csv/--tsv` and `sdk/hodge-wasm.js` helpers) attach `"labels"` automatically using deterministic Unicode code-point sorting.
+]
+
 == WebAssembly Reactor ABI
 
 Compiled with `-fwasm`, `exe:Engine` produces `Engine.wasm` exporting:
@@ -148,6 +152,12 @@ Compiled with `-fwasm`, `exe:Engine` produces `Engine.wasm` exporting:
   Never call `free` on a pointer returned by Haskell (use `free_haskell_string`), never call `free_haskell_string` twice on the same pointer, and always recreate JavaScript `Uint8Array` views after WASM linear memory growth.
 ]
 
+=== Standalone JS/TS Client SDK (`sdk/`)
+
+To simplify integration with external web frontends (such as browser apps using `@bjorn3/browser_wasi_shim`) and Node.js hosts, the repository bundles a framework-agnostic ES module SDK under `sdk/`:
+- `sdk/hodge-wasm.js` & `sdk/hodge-wasm.d.ts` — `HodgeEngine` wrapper enforcing the exact Host Memory Ownership Protocol above, exposing `decompose`, `hodgeRank`, `decomposeCsv`, and `hodgeRankCsv`.
+- `sdk/csv-parser.js` — zero-dependency RFC-4180 CSV/TSV parser (`parseDelimitedTable`, `toDecompositionRequest`, `toHodgeRankRequest`) matching `Hodge.IO.CsvParser` across numeric grammar, Unicode header detection, and Unicode code-point label ID assignment.
+
 == Native Command-Line Interface (`hodge-cli`)
 
 `hodge-cli` exposes the same pure `Hodge.IO.Api` handlers for local analysis, scripting, and Docker verification:
@@ -160,7 +170,12 @@ hodge-cli decompose < examples/harmonic_4cycle.json
 # Text syntax (u -> v : flow [@ weight])
 hodge-cli decompose --text < examples/sample.graph
 
-# Pairwise HodgeRank
+# Labeled CSV / TSV decomposition or HodgeRank (attaches "labels")
+hodge-cli rank --csv examples/wc2022_group_e.csv
+hodge-cli rank --csv examples/wc2022_group_e_wdl.csv
+hodge-cli decompose --tsv --tolerance 1e-12 < flows.tsv
+
+# Numeric JSON pairwise HodgeRank
 hodge-cli rank examples/hodgerank_tournament.json
 ```
 

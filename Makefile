@@ -1,8 +1,9 @@
 IMAGE ?= hodge-engine:dev
+NODE_IMAGE ?= node:20
 TYPST_IMAGE ?= ghcr.io/typst/typst:latest
 WORKDIR ?= /workspace
 
-.PHONY: docker-build build test bench wasm-smoke-test cli shell docs worktrees help
+.PHONY: docker-build build test bench check-sync csv-parity-test wasm-smoke-test cli shell docs worktrees help
 
 help:
 	@echo "Targets:"
@@ -10,6 +11,8 @@ help:
 	@echo "  make build          Build library, executables, and tests in Docker (mounts current worktree)"
 	@echo "  make test           Run Engine-test suite in Docker (mounts current worktree)"
 	@echo "  make bench          Run lightweight PCG vs. Jacobi benchmark in Docker"
+	@echo "  make check-sync     Verify package.yaml and Engine.cabal synchronization"
+	@echo "  make csv-parity-test Run shared CSV/TSV parity fixtures against sdk/csv-parser.js (Node)"
 	@echo "  make wasm-smoke-test Run Node/WASI smoke test against compiled Engine.wasm"
 	@echo "  make cli            Run hodge-cli in Docker"
 	@echo "  make shell          Open an interactive bash shell inside the Haskell Docker container"
@@ -30,6 +33,16 @@ test:
 bench:
 	docker run --rm -v "$(CURDIR):$(WORKDIR)" -w $(WORKDIR) $(IMAGE) \
 		cabal bench hodge-bench
+
+check-sync:
+	python3 scripts/check-cabal-sync.py
+
+csv-parity-test:
+	@if command -v node >/dev/null 2>&1; then \
+		node scripts/csv-parity-test.mjs; \
+	else \
+		docker run --rm -v "$(CURDIR):$(WORKDIR)" -w $(WORKDIR) $(NODE_IMAGE) node scripts/csv-parity-test.mjs; \
+	fi
 
 wasm-smoke-test:
 	node scripts/wasm-smoke-test.mjs Engine.wasm

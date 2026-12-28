@@ -39,7 +39,7 @@ main = do
             putStrLn usageText
             exitSuccess
         Right CmdVersion -> do
-            putStrLn "hodge-cli 0.2.0.0"
+            putStrLn "hodge-cli 0.2.1.0"
             exitSuccess
         Right (CmdDecompose fmt cfg mPath) -> do
             inputBytes <- readInput mPath
@@ -134,7 +134,7 @@ parseRankArgs _ _ (Just _) (extra:_) =
 
 usageText :: String
 usageText = unlines
-    [ "hodge-cli 0.2.0.0 — Combinatorial Hodge Decomposition & HodgeRank CLI"
+    [ "hodge-cli 0.2.1.0 — Combinatorial Hodge Decomposition & HodgeRank CLI"
     , ""
     , "Usage:"
     , "  hodge-cli decompose [--text | --csv | --tsv] [--tolerance NUM] [--max-iterations INT] [FILE]"

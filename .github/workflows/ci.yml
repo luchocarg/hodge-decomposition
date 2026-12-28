@@ -14,6 +14,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify package.yaml and Engine.cabal synchronization
+        run: python3 scripts/check-cabal-sync.py
+
+      - name: Setup Node.js for SDK CSV parity test
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run JS SDK CSV/TSV parity test
+        run: node scripts/csv-parity-test.mjs
+
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: '9.4'

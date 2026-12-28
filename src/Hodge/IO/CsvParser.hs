@@ -13,7 +13,7 @@ module Hodge.IO.CsvParser
     , idToLabelIntMap
     ) where
 
-import Data.Char (isAlpha, isSpace)
+import Data.Char (isAlpha, isDigit, isSpace)
 import Data.List (foldl')
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
@@ -219,9 +219,53 @@ buildRow lineNo uRaw vRaw valRaw mWRaw = do
 
 parseDoubleField :: Int -> Text -> Text -> Either Text Double
 parseDoubleField lineNo colName raw =
-    let s = T.unpack (T.strip raw)
-    in case readMaybe s :: Maybe Double of
+    let trimmed = T.strip raw
+    in case parseStrictFiniteDouble (T.unpack trimmed) of
         Just d  -> Right d
         Nothing ->
             Left $ "Line " <> T.pack (show lineNo)
-                <> ": invalid numeric " <> colName <> " '" <> T.strip raw <> "'."
+                <> ": invalid numeric " <> colName <> " '" <> trimmed <> "'."
+
+-- | Parses finite decimal or scientific notation numbers matching JS SDK parity:
+-- @^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?$@ with @-0.0@ normalized to @0.0@.
+parseStrictFiniteDouble :: String -> Maybe Double
+parseStrictFiniteDouble str = do
+    normalized <- normalizeDecimal str
+    d <- readMaybe normalized :: Maybe Double
+    if isNaN d || isInfinite d
+        then Nothing
+        else Just (if d == 0 then 0.0 else d)
+
+normalizeDecimal :: String -> Maybe String
+normalizeDecimal str =
+    let (signPrefix, rest0) = case str of
+            ('-' : cs) -> ("-", cs)
+            ('+' : cs) -> ("", cs)
+            cs         -> ("", cs)
+        (intPart, rest1) = span isDigit rest0
+        (fracPart, rest2) = case rest1 of
+            ('.' : cs) ->
+                let (digits, afterFrac) = span isDigit cs
+                in (Just digits, afterFrac)
+            _ -> (Nothing, rest1)
+        mantissaOk = case (null intPart, fracPart) of
+            (False, Nothing)     -> True
+            (False, Just digits) -> not (null digits)
+            (True,  Just digits) -> not (null digits)
+            (True,  Nothing)     -> False
+    in if not mantissaOk
+        then Nothing
+        else
+            let normalizedInt = if null intPart then "0" else intPart
+                normalizedFrac = maybe "" ('.' :) fracPart
+            in case rest2 of
+                [] -> Just (signPrefix ++ normalizedInt ++ normalizedFrac)
+                (e : expRest) | e == 'e' || e == 'E' ->
+                    let (expSign, expDigits) = case expRest of
+                            ('+' : ds) -> ("+", ds)
+                            ('-' : ds) -> ("-", ds)
+                            ds         -> ("", ds)
+                    in if not (null expDigits) && all isDigit expDigits
+                        then Just (signPrefix ++ normalizedInt ++ normalizedFrac ++ ('e' : expSign ++ expDigits))
+                        else Nothing
+                _ -> Nothing

@@ -37,38 +37,24 @@ toValidatedDecompositionInput :: Dto.DecompositionRequestDto
 toValidatedDecompositionInput req = do
     cfg <- Val.validateSolverConfig
         (toSolverConfig (Dto.decompReqTolerance req) (Dto.decompReqMaxIterations req))
-    let nodes = map Dom.NodeIdentifier (Dto.decompReqNodes req)
-        edges = map toInternalEdge (Dto.decompReqEdges req)
+    let (nodes, edges) = extractGraphParts req
     graph <- Val.validateGraphInput nodes edges
     Right (cfg, graph)
 
 -- | Direct conversion from 'Dto.DecompositionRequestDto' to 'Dom.ComputationalGraph'
 -- without semantic validation (prefer 'toValidatedDecompositionInput' at API boundaries).
 toComputationalGraph :: Dto.DecompositionRequestDto -> Dom.ComputationalGraph
-toComputationalGraph req =
-    let initialMap = Map.fromList [ (Dom.NodeIdentifier n, []) | n <- Dto.decompReqNodes req ]
-        edges = map toInternalEdge (Dto.decompReqEdges req)
-        finalMap = foldr (\e acc -> Map.insertWith (++) (Dom.sourceNode e) [e] acc) initialMap edges
-    in Dom.ComputationalGraph finalMap
-
-toInternalEdge :: Dto.EdgeInputDto -> Dom.InternalEdge
-toInternalEdge e = Dom.InternalEdge
-    { Dom.edgeIdentifier  = Dom.EdgeIdentifier (Dto.edgeInputId e)
-    , Dom.sourceNode      = Dom.NodeIdentifier (Dto.edgeInputFrom e)
-    , Dom.destinationNode = Dom.NodeIdentifier (Dto.edgeInputTo e)
-    , Dom.currentFlow     = Dto.edgeInputFlow e
-    , Dom.edgeWeight      = fromMaybe 1.0 (Dto.edgeInputWeight e)
-    }
+toComputationalGraph = uncurry buildAdjacencyGraph . extractGraphParts
 
 -- | Converts a 'Dto.HodgeRankRequestDto' into domain solver config, optional
 -- declared item IDs, and pairwise comparisons (validated by 'computeHodgeRankWithConfig').
 toHodgeRankInput :: Dto.HodgeRankRequestDto
                  -> (Dom.SolverConfig, Maybe [Dom.NodeIdentifier], [Dom.PairwiseComparison])
 toHodgeRankInput req =
-    let cfg = toSolverConfig (Dto.rankReqTolerance req) (Dto.rankReqMaxIterations req)
-        mItems = fmap (map Dom.NodeIdentifier) (Dto.rankReqItems req)
-        comps = map toComparison (Dto.rankReqComparisons req)
-    in (cfg, mItems, comps)
+    ( toSolverConfig (Dto.rankReqTolerance req) (Dto.rankReqMaxIterations req)
+    , fmap (map Dom.NodeIdentifier) (Dto.rankReqItems req)
+    , map toComparison (Dto.rankReqComparisons req)
+    )
   where
     toComparison c = Dom.PairwiseComparison
         { Dom.comparisonFrom   = Dom.NodeIdentifier (Dto.compInputFrom c)
@@ -80,11 +66,33 @@ toHodgeRankInput req =
 -- | Validates parsed text edges @(from, to, flow, weight)@ and builds a 'Dom.ComputationalGraph'.
 fromTextEdgesToGraph :: [(Int, Int, Double, Double)]
                      -> Either Dom.ValidationError Dom.ComputationalGraph
-fromTextEdgesToGraph edges =
+fromTextEdgesToGraph = uncurry Val.validateGraphInput . edgesFromWeightedTuples
+
+-- | Unchecked conversion from unweighted @(from, to, flow)@ tuples (weight 1.0).
+fromTupleToGraph :: [(Int, Int, Double)] -> Dom.ComputationalGraph
+fromTupleToGraph =
+    uncurry buildAdjacencyGraph . edgesFromWeightedTuples . map (\(u, v, f) -> (u, v, f, 1.0))
+
+extractGraphParts :: Dto.DecompositionRequestDto -> ([Dom.NodeIdentifier], [Dom.InternalEdge])
+extractGraphParts req =
+    ( map Dom.NodeIdentifier (Dto.decompReqNodes req)
+    , map toInternalEdge (Dto.decompReqEdges req)
+    )
+  where
+    toInternalEdge e = Dom.InternalEdge
+        { Dom.edgeIdentifier  = Dom.EdgeIdentifier (Dto.edgeInputId e)
+        , Dom.sourceNode      = Dom.NodeIdentifier (Dto.edgeInputFrom e)
+        , Dom.destinationNode = Dom.NodeIdentifier (Dto.edgeInputTo e)
+        , Dom.currentFlow     = Dto.edgeInputFlow e
+        , Dom.edgeWeight      = fromMaybe 1.0 (Dto.edgeInputWeight e)
+        }
+
+edgesFromWeightedTuples :: [(Int, Int, Double, Double)] -> ([Dom.NodeIdentifier], [Dom.InternalEdge])
+edgesFromWeightedTuples tuples =
     let uniqueNodes = Set.toAscList $ foldr
             (\(u, v, _, _) acc -> Set.insert (Dom.NodeIdentifier u) (Set.insert (Dom.NodeIdentifier v) acc))
             Set.empty
-            edges
+            tuples
         domainEdges =
             [ Dom.InternalEdge
                 { Dom.edgeIdentifier  = Dom.EdgeIdentifier idx
@@ -93,27 +101,15 @@ fromTextEdgesToGraph edges =
                 , Dom.currentFlow     = f
                 , Dom.edgeWeight      = w
                 }
-            | (idx, (u, v, f, w)) <- zip [1 :: Int ..] edges
+            | (idx, (u, v, f, w)) <- zip [1 :: Int ..] tuples
             ]
-    in Val.validateGraphInput uniqueNodes domainEdges
+    in (uniqueNodes, domainEdges)
 
--- | Unchecked conversion from unweighted @(from, to, flow)@ tuples (weight 1.0).
-fromTupleToGraph :: [(Int, Int, Double)] -> Dom.ComputationalGraph
-fromTupleToGraph edges =
-    let uniqueNodes = Set.toAscList $ foldr (\(u, v, _) acc -> Set.insert u (Set.insert v acc)) Set.empty edges
-        initialMap = Map.fromList [ (Dom.NodeIdentifier n, []) | n <- uniqueNodes ]
-        domainEdges =
-            [ Dom.InternalEdge
-                { Dom.edgeIdentifier  = Dom.EdgeIdentifier idx
-                , Dom.sourceNode      = Dom.NodeIdentifier u
-                , Dom.destinationNode = Dom.NodeIdentifier v
-                , Dom.currentFlow     = f
-                , Dom.edgeWeight      = 1.0
-                }
-            | (idx, (u, v, f)) <- zip [1 :: Int ..] edges
-            ]
-        finalMap = foldr (\e acc -> Map.insertWith (++) (Dom.sourceNode e) [e] acc) initialMap domainEdges
-    in Dom.ComputationalGraph finalMap
+buildAdjacencyGraph :: [Dom.NodeIdentifier] -> [Dom.InternalEdge] -> Dom.ComputationalGraph
+buildAdjacencyGraph nodes edges =
+    let initialMap = Map.fromList [ (n, []) | n <- nodes ]
+    in Dom.ComputationalGraph $
+        foldr (\e acc -> Map.insertWith (++) (Dom.sourceNode e) [e] acc) initialMap edges
 
 -- ============================================================================
 -- Domain -> DTO

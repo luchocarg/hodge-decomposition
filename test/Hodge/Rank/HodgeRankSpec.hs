@@ -164,10 +164,104 @@ test_deterministicHodgeRank = do
 
     return (and [u1, u2, u3, u4, u5, u6])
 
+prop_hodgeRankPermutationInvariance :: Property
+prop_hodgeRankPermutationInvariance = forAll genComparisons $ \(items, comps) ->
+    let n = length items
+        targetIds = map NodeIdentifier [201 .. 200 + n]
+    in forAll (shuffle targetIds) $ \permTargets ->
+        let permMap = Map.fromList (zip items permTargets)
+            remap u = permMap Map.! u
+            permItems = map remap items
+            permComps = map (\c -> c { comparisonFrom = remap (comparisonFrom c)
+                                     , comparisonTo   = remap (comparisonTo c) }) comps
+        in case (computeHodgeRank (Just items) comps, computeHodgeRank (Just permItems) permComps) of
+            (Right r1, Right r2) ->
+                let s1 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r1 ]
+                    s2 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r2 ]
+                    m1 = hodgeMetrics r1
+                    m2 = hodgeMetrics r2
+                    scoresOk = all (\u -> abs ((s1 Map.! u) - (s2 Map.! remap u)) < 1e-8) items
+                    metricsOk =
+                        abs (globalConsistency m1 - globalConsistency m2) < 1e-8
+                        && abs (localInconsistency m1 - localInconsistency m2) < 1e-8
+                        && abs (globalInconsistency m1 - globalInconsistency m2) < 1e-8
+                in counterexample "HodgeRank node permutation invariance violated" (scoresOk && metricsOk)
+            _ -> counterexample "Unexpected validation error during permutation test" False
+
+prop_hodgeRankScoreScaling :: Property
+prop_hodgeRankScoreScaling = forAll genComparisons $ \(items, comps) ->
+    forAll (oneof [choose (-25.0, -0.1), choose (0.1, 25.0)]) $ \c ->
+        let scaledComps = map (\comp -> comp { comparisonScore = c * comparisonScore comp }) comps
+        in case (computeHodgeRank (Just items) comps, computeHodgeRank (Just items) scaledComps) of
+            (Right r1, Right r2) ->
+                let s1 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r1 ]
+                    s2 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r2 ]
+                    m1 = hodgeMetrics r1
+                    m2 = hodgeMetrics r2
+                    tol = 1e-7 * max 1.0 (abs c * maximum (1.0 : map abs (Map.elems s1)))
+                    scoresOk = all (\u -> abs ((s2 Map.! u) - c * (s1 Map.! u)) < tol) items
+                    metricsOk =
+                        abs (globalConsistency m1 - globalConsistency m2) < 1e-8
+                        && abs (localInconsistency m1 - localInconsistency m2) < 1e-8
+                        && abs (globalInconsistency m1 - globalInconsistency m2) < 1e-8
+                in counterexample ("HodgeRank score scaling failed for c=" ++ show c) (scoresOk && metricsOk)
+            _ -> counterexample "Unexpected validation error during score scaling test" False
+
+prop_hodgeRankWeightScaling :: Property
+prop_hodgeRankWeightScaling = forAll genComparisons $ \(items, comps) ->
+    forAll (choose (0.05, 50.0)) $ \c ->
+        let scaledComps = map (\comp -> comp { comparisonWeight = c * comparisonWeight comp }) comps
+        in case (computeHodgeRank (Just items) comps, computeHodgeRank (Just items) scaledComps) of
+            (Right r1, Right r2) ->
+                let s1 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r1 ]
+                    s2 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r2 ]
+                    m1 = hodgeMetrics r1
+                    m2 = hodgeMetrics r2
+                    scoresOk = all (\u -> abs ((s2 Map.! u) - (s1 Map.! u)) < 1e-8) items
+                    metricsOk =
+                        abs (globalConsistency m1 - globalConsistency m2) < 1e-8
+                        && abs (localInconsistency m1 - localInconsistency m2) < 1e-8
+                        && abs (globalInconsistency m1 - globalInconsistency m2) < 1e-8
+                in counterexample ("HodgeRank weight scaling failed for c=" ++ show c) (scoresOk && metricsOk)
+            _ -> counterexample "Unexpected validation error during weight scaling test" False
+
+prop_hodgeRankOrientationReversal :: Property
+prop_hodgeRankOrientationReversal = forAll genComparisons $ \(items, comps) ->
+    forAll (vectorOf (length comps) (arbitrary :: Gen Bool)) $ \flips ->
+        let flippedComps = zipWith (\doFlip comp ->
+                if doFlip
+                then comp { comparisonFrom  = comparisonTo comp
+                          , comparisonTo    = comparisonFrom comp
+                          , comparisonScore = negate (comparisonScore comp)
+                          }
+                else comp
+                ) flips comps
+        in case (computeHodgeRank (Just items) comps, computeHodgeRank (Just items) flippedComps) of
+            (Right r1, Right r2) ->
+                let s1 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r1 ]
+                    s2 = Map.fromList [ (itemId e, itemScore e) | e <- hodgeRanking r2 ]
+                    m1 = hodgeMetrics r1
+                    m2 = hodgeMetrics r2
+                    scoresOk = all (\u -> abs ((s2 Map.! u) - (s1 Map.! u)) < 1e-8) items
+                    metricsOk =
+                        abs (globalConsistency m1 - globalConsistency m2) < 1e-8
+                        && abs (localInconsistency m1 - localInconsistency m2) < 1e-8
+                        && abs (globalInconsistency m1 - globalInconsistency m2) < 1e-8
+                in counterexample "HodgeRank orientation reversal invariance violated" (scoresOk && metricsOk)
+            _ -> counterexample "Unexpected validation error during orientation reversal test" False
+
 tests :: IO Bool
 tests = do
-    putStrLn "\n[Hodge.Rank.HodgeRank] Verifying Statistical Ranking..."
+    putStrLn "\n[Hodge.Rank.HodgeRank] Verifying Statistical Ranking & Symmetries..."
     u1 <- test_deterministicHodgeRank
     putStrLn "  QuickCheck: R^2 + eta_local + eta_global == 1, sorted ranking, zero-mean components"
     r1 <- isSuccess <$> quickCheckResult prop_hodgeRankConsistencyLaws
-    return (and [u1, r1])
+    putStrLn "  QuickCheck: Node ID Permutation Invariance (scores, R^2, eta_local, eta_global)"
+    r2 <- isSuccess <$> quickCheckResult prop_hodgeRankPermutationInvariance
+    putStrLn "  QuickCheck: Score Scaling Linearity (c /= 0)"
+    r3 <- isSuccess <$> quickCheckResult prop_hodgeRankScoreScaling
+    putStrLn "  QuickCheck: Weight Scaling Invariance (c > 0)"
+    r4 <- isSuccess <$> quickCheckResult prop_hodgeRankWeightScaling
+    putStrLn "  QuickCheck: Comparison Orientation Reversal ((u,v,s) -> (v,u,-s))"
+    r5 <- isSuccess <$> quickCheckResult prop_hodgeRankOrientationReversal
+    return (and [u1, r1, r2, r3, r4, r5])

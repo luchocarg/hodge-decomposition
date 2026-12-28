@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify package.yaml and Engine.cabal synchronization
+        run: python3 scripts/check-cabal-sync.py
+
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: '9.4'
@@ -55,6 +58,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Run JS SDK CSV/TSV parity test
+        run: node scripts/csv-parity-test.mjs
 
       - name: Smoke Test Compiled Engine.wasm (Node WASI)
         run: node scripts/wasm-smoke-test.mjs ./Engine.wasm

@@ -6,7 +6,7 @@ Framework-agnostic ES module wrapper for `Engine.wasm` (`0.2.0.0` WASI Reactor A
 
 - `hodge-wasm.js` — `HodgeEngine` wrapper enforcing UTF-8 NUL-terminated memory ownership, post-call `Uint8Array` view recreation, and guaranteed `free_haskell_string` cleanup.
 - `hodge-wasm.d.ts` — Complete TypeScript declarations for all `0.2.0.0` request/response envelopes and labeled CSV helpers.
-- `csv-parser.js` — Pure CSV/TSV parser matching `Hodge.IO.CsvParser` (deterministic sorted `label <-> 1..n` mapping).
+- `csv-parser.js` — Pure CSV/TSV parser matching `Hodge.IO.CsvParser` (strict finite decimal/scientific numeric grammar, Unicode header detection, and deterministic Unicode code-point sorted `label <-> 1..n` mapping). Parity with Haskell is verified in CI against `test/fixtures/csv-parity.json` via `make csv-parity-test` (`node scripts/csv-parity-test.mjs`).
 
 ## Browser / Vercel Usage (`@bjorn3/browser_wasi_shim`)
 

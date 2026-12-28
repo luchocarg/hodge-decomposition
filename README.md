@@ -2,7 +2,7 @@
 
 Haskell and WebAssembly engine for combinatorial Hodge decomposition and HodgeRank on weighted oriented graphs.
 
-> **Status:** `0.2.0.0`. Full three-term combinatorial Hodge decomposition (`gradient + curl + harmonic`), pure Haskell Preconditioned Conjugate Gradient (PCG) solvers for $L_0$ and $L_2$, HodgeRank statistical ranking, simplified `0.2.0.0` JSON API/WASM ABI, native `hodge-cli`, and English Typst technical specification are implemented and verified in `main`.
+> **Status:** `0.2.1.0`. Full three-term combinatorial Hodge decomposition (`gradient + curl + harmonic`), pure Haskell Preconditioned Conjugate Gradient (PCG) solvers for $L_0$ and $L_2$, HodgeRank statistical ranking, simplified `0.2.0.0` JSON API/WASM ABI, labeled CSV/TSV support + JS/TS WASM SDK, native `hodge-cli`, and English Typst technical specification are implemented and verified in `main`.
 
 ## Quick Start (Docker)
 
@@ -11,6 +11,8 @@ Build the reproducible Haskell 9.4 image and run the test suite without installi
 ```sh
 make docker-build
 make test
+make check-sync
+make csv-parity-test
 make bench
 ```
 
@@ -43,7 +45,8 @@ app/
   wasm/Main.hs             WASM FFI entry point (exe:Engine)
   cli/Main.hs              Native CLI entry point (exe:hodge-cli)
 sdk/                       Framework-agnostic JS/TS WASM client SDK for external web apps
-test/                      QuickCheck and deterministic specs mirroring src/
+scripts/                   CI/local verification scripts (cabal sync, CSV parity, WASM smoke test)
+test/                      QuickCheck, deterministic specs, and shared CSV parity fixtures (test/fixtures/)
 examples/                  Sample JSON, CSV, and text graph inputs
 docs/typst/                Technical specification in Typst (single source of truth)
 ```

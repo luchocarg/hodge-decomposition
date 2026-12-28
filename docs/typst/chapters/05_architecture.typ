@@ -14,15 +14,18 @@ hodge-decomposition/
     Hodge/Math/                  PCG solver, simplicial complex, operators, decomposition
     Hodge/Rank/                  HodgeRank statistical ranking
     Hodge/Graph/                 Standalone spanning-tree and tree-path utilities
-    Hodge/IO/                    JSON DTOs, mappers, text parser, pure JSON API
+    Hodge/IO/                    JSON DTOs, mappers, text & CSV/TSV parsers, FFI, and pure JSON API
   app/
     wasm/Main.hs                 Thin WASI reactor FFI wrapper (exe:Engine)
     cli/Main.hs                  Native command-line interface (exe:hodge-cli)
+  sdk/                           Framework-agnostic JS/TS WASM client SDK and CSV/TSV parser
+  scripts/                       Verification scripts (cabal sync, CSV parity, WASM smoke test)
   test/
     Spec.hs                      Strict test runner (exits non-zero on failure)
     Support/                     QuickCheck graph generators
     Hodge/                       Unit and property specs mirroring src/Hodge/
-  examples/                      Sample JSON and text fixtures
+    fixtures/csv-parity.json     Shared CSV/TSV parity fixtures (Haskell & JS SDK)
+  examples/                      Sample JSON, CSV/WDL, and text fixtures
   docs/typst/                    Modular Typst technical specification (single source of truth)
 ```
 
@@ -35,7 +38,7 @@ hodge-decomposition/
     align: horizon,
     arch-box("Entry Points", "app/wasm/Main.hs\napp/cli/Main.hs", fill-color: surface),
     align(center)[$->$],
-    arch-box("Hodge.IO", "Api / JsonDto / Mappers\nTextParser", fill-color: info-bg),
+    arch-box("Hodge.IO", "Api / JsonDto / Mappers\nTextParser / CsvParser / Ffi", fill-color: info-bg),
     align(center)[$->$],
     arch-box("Hodge.Domain", "Types & Validation\n(Either ValidationError)", fill-color: info-bg),
   )
@@ -68,8 +71,10 @@ hodge-decomposition/
   [`Hodge.Math.Decomposition`], [3-term orthogonal decomposition ($f_"grad", f_"curl", f_"harm"$), weighted energies, orthogonality metrics.], [Implemented],
   [`Hodge.Rank.HodgeRank`], [Pairwise comparison aggregation, global ranking, $R^2$, local/global inconsistency, top triangles.], [Implemented],
   [`Hodge.Graph.SpanningTree` & `TreePath`], [Standalone BFS spanning-forest partitioning and tree path navigation (outside production flow).], [Implemented],
-  [`Hodge.IO.JsonDto` / `Mappers` / `TextParser` / `Api`], [Simplified `0.2.0.0` JSON DTOs, UTF-8 handlers, text grammar `u -> v : flow [@ weight]`.], [Implemented],
+  [`Hodge.IO.JsonDto` / `Mappers` / `Api`], [Generic-derived `0.2.0.0` JSON DTOs (`GHC.Generics`), domain mappers, and pure UTF-8 API handlers.], [Implemented],
+  [`Hodge.IO.TextParser` / `CsvParser` / `Ffi`], [Text syntax `u -> v : flow [@ weight]`, labeled RFC-4180 CSV/TSV parser, and C-string FFI marshalling.], [Implemented],
   [`app/wasm/Main.hs` & `app/cli/Main.hs`], [WASM FFI exports (`exe:Engine`) and native CLI (`exe:hodge-cli`).], [Implemented],
+  [`sdk/` (`hodge-wasm.js`, `csv-parser.js`)], [Framework-agnostic browser/Node WASI reactor client, TypeScript declarations, and parity-tested CSV parser.], [Implemented],
 )
 
 == Build Configuration, Docker, and Git Worktrees
@@ -78,17 +83,14 @@ hodge-decomposition/
 
 In `0.1.0.0`, WASM linker flags were placed globally in `package.yaml`, risking native build breakage whenever `Engine.cabal` was regenerated. In `0.2.0.0`, all WASI reactor flags (`-no-hs-main`, `-optl-mexec-model=reactor`, `--export=...`) live behind a manual Cabal flag `wasm` (`default: false`):
 - *Native build & tests:* `cabal build all --enable-tests && cabal test Engine-test`
-- *WASM build:* `wasm32-wasi-cabal configure --allow-newer -fwasm && wasm32-wasi-cabal build exe:Engine` (which also sets `buildable: false` on `hodge-cli`).
+- *WASM build:* `wasm32-wasi-cabal configure --allow-newer -fwasm && wasm32-wasi-cabal build exe:Engine` (which also sets `buildable: false` on `hodge-cli` and `hodge-bench`).
+- *Manifest synchronization:* `scripts/check-cabal-sync.py` (`make check-sync`, enforced in `ci.yml` and `engine-wasm.yml`) verifies exact parity between `package.yaml` and `Engine.cabal` across metadata, flags, components, dependencies, and discovered `.hs` modules.
 
-All package dependencies (`base`, `array`, `containers`, `text`, `bytestring`, `aeson`, `parsec`) are pure Haskell or GHC boot libraries, guaranteeing zero C/BLAS portability issues on `wasm32-wasi`.
+All package dependencies (`base`, `array`, `containers`, `text`, `bytestring`, `aeson`, `parsec`) are pure Haskell or GHC boot libraries (JSON DTO serialization uses `GHC.Generics` without Template Haskell), guaranteeing zero C/BLAS or cross-compilation portability issues on `wasm32-wasi`.
 
-=== Reproducible Docker & Parallel Worktrees
+=== Reproducible Docker & Verification Targets
 
-The root `Dockerfile` (`haskell:9.4`) caches Hackage dependencies so any developer can compile and run tests via `make docker-build` and `make test`. Development is organized across sibling Git worktrees under `../hodge-worktrees/`:
-- `docs/typst-spec` — English Typst technical specification (`docs/typst/`).
-- `feat/pcg-solver` — Validation, PCG solver, weighted $L_0$, disconnected components, strict test runner.
-- `feat/hodge-3term-rank` — 2-simplices, $L_2$ curl solve, 3-term Hodge decomposition, HodgeRank.
-- `feat/api-v2-cli` — Simplified JSON `0.2.0.0` API, `run_hodgerank` export, `hodge-cli`.
+The root `Dockerfile` (`haskell:9.4`) caches Hackage dependencies so any developer can compile, test, and verify the repository without installing GHC locally via `make docker-build`, `make test`, `make check-sync`, `make csv-parity-test`, `make bench`, and `make docs`.
 
 #remark("Standalone Graph Utilities")[
   `Hodge.Graph.SpanningTree` and `Hodge.Graph.TreePath` (formerly `DiscreteMath`) are intentionally retained as standalone graph-topology utilities rather than part of the continuous Hodge pipeline. They provide BFS spanning-forest partitioning and undirected tree path lookup and remain independently tested.

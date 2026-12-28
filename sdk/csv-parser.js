@@ -86,9 +86,32 @@ function splitCsvLine(line, delim, lineNo) {
   return { ok: true, fields };
 }
 
+const STRICT_FINITE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+function parseStrictFiniteDouble(raw) {
+  const trimmed = raw.trim();
+  if (!STRICT_FINITE_NUMBER_RE.test(trimmed)) return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return null;
+  return value === 0 ? 0 : value;
+}
+
+function compareCodePoints(a, b) {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const cpA = a.codePointAt(i);
+    const cpB = b.codePointAt(j);
+    if (cpA !== cpB) return cpA < cpB ? -1 : 1;
+    i += cpA > 0xffff ? 2 : 1;
+    j += cpB > 0xffff ? 2 : 1;
+  }
+  return a.length - b.length;
+}
+
 function isHeaderToken(s) {
   const t = s.trim().toLowerCase();
-  return t.length > 0 && /^[a-z_\-\s]+$/.test(t);
+  return t.length > 0 && /^[\p{L}_\- ]+$/u.test(t);
 }
 
 function isHeaderRow(fields) {
@@ -173,8 +196,8 @@ export function parseDelimitedTable(rawText, delimiter = null) {
       };
     }
 
-    const value = Number(fields[2].trim());
-    if (fields[2].trim() === "" || Number.isNaN(value)) {
+    const value = parseStrictFiniteDouble(fields[2]);
+    if (value === null) {
       return {
         ok: false,
         error: {
@@ -186,8 +209,8 @@ export function parseDelimitedTable(rawText, delimiter = null) {
 
     let weight = 1.0;
     if (fields.length === 4 && fields[3].trim() !== "") {
-      weight = Number(fields[3].trim());
-      if (Number.isNaN(weight)) {
+      const parsedWeight = parseStrictFiniteDouble(fields[3]);
+      if (parsedWeight === null) {
         return {
           ok: false,
           error: {
@@ -196,6 +219,7 @@ export function parseDelimitedTable(rawText, delimiter = null) {
           },
         };
       }
+      weight = parsedWeight;
     }
 
     rows.push({ from, to, value, weight });
@@ -203,7 +227,7 @@ export function parseDelimitedTable(rawText, delimiter = null) {
 
   const uniqueLabels = Array.from(
     new Set(rows.flatMap((r) => [r.from, r.to]))
-  ).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  ).sort(compareCodePoints);
 
   const idToLabel = {};
   const labelToId = {};

@@ -1,9 +1,10 @@
 module Hodge.Math.LinearSolverSpec (tests) where
 
-import Data.Array.Unboxed (UArray, (!), listArray)
+import Data.Array.Unboxed (UArray, (!), elems, listArray)
 import Test.QuickCheck
 import Hodge.Domain.Types
 import Hodge.Math.LinearSolver
+import Support.DirectOracle (solveDirectPseudoInverse)
 
 checkAssert :: String -> Bool -> IO Bool
 checkAssert label cond = do
@@ -42,6 +43,72 @@ prop_spdTridiagResidual =
             tol = 1e-8 * max 1.0 bInf
         in counterexample ("PCG failed on SPD tridiag n=" ++ show n ++ " diags=" ++ show diags) $
             solverConverged diags && resInf < tol
+
+-- | Independent direct dense oracle comparison on random dense SPD systems (n <= 15):
+-- A = M^T M + I is strictly SPD; verifies ||x_pcg - x_direct||_inf <= 1e-9 * max(1, ||x_direct||_inf).
+prop_pcgMatchesDirectOracleSPD :: Property
+prop_pcgMatchesDirectOracleSPD =
+    forAll (choose (2, 15 :: Int)) $ \n ->
+    forAll (vectorOf n (vectorOf n (choose (-3.0, 3.0)))) $ \mRows ->
+    forAll (vectorOf n (choose (-25.0, 25.0))) $ \bs ->
+        let aRows =
+                [ [ sum [ (row !! i) * (row !! j) | row <- mRows ]
+                    + (if i == j then 1.0 else 0.0)
+                  | j <- [0 .. n - 1]
+                  ]
+                | i <- [0 .. n - 1]
+                ]
+            diagVals = [ (aRows !! i) !! i | i <- [0 .. n - 1] ]
+            op = SparseSymOperator
+                { opSize    = n
+                , opDiag    = listArray (0, n - 1) diagVals
+                , opApply   = denseApply n aRows
+                , opProject = Nothing
+                }
+            bArr = listArray (0, n - 1) bs
+            cfg = SolverConfig 1e-12 (Just (max 500 (10 * n)))
+            PCGResult xPcg diags = solvePCG cfg op bArr
+            xDirect = solveDirectPseudoInverse aRows bs
+            maxDiff = maximum (0.0 : zipWith (\a b -> abs (a - b)) (elems xPcg) xDirect)
+            scale = maximum (1.0 : map abs xDirect)
+            tol = 1e-9 * scale
+        in counterexample ("PCG vs direct SPD oracle mismatch: maxDiff=" ++ show maxDiff
+                           ++ ", tol=" ++ show tol ++ ", diags=" ++ show diags) $
+            solverConverged diags && maxDiff < tol
+
+-- | Independent direct dense oracle comparison on singular connected weighted Laplacians (n <= 15)
+-- with zero-mean gauge projection: verifies ||x_pcg - L^+ b||_inf <= 1e-9 * max(1, ||x_direct||_inf).
+prop_pcgMatchesDirectOracleLaplacian :: Property
+prop_pcgMatchesDirectOracleLaplacian =
+    forAll (choose (2, 15 :: Int)) $ \n ->
+    forAll (vectorOf (n - 1) (choose (0.2, 10.0))) $ \treeWs ->
+    forAll (vectorOf n (choose (-25.0, 25.0))) $ \rawB ->
+        let meanB = sum rawB / fromIntegral n
+            bs = map (\v -> v - meanB) rawB
+            -- Connected weighted path + wrap-around chord so L is singular SPSD with ker(L) = span(1)
+            edges = [ (i, i + 1, w) | (i, w) <- zip [0 .. n - 2] treeWs ]
+                    ++ [(0, n - 1, 1.5) | n >= 3]
+            entry i j
+                | i == j    = sum [ w | (u, v, w) <- edges, u == i || v == i ]
+                | otherwise = negate (sum [ w | (u, v, w) <- edges, (u == i && v == j) || (u == j && v == i) ])
+            lapRows = [ [ entry i j | j <- [0 .. n - 1] ] | i <- [0 .. n - 1] ]
+            diagVals = [ (lapRows !! i) !! i | i <- [0 .. n - 1] ]
+            op = SparseSymOperator
+                { opSize    = n
+                , opDiag    = listArray (0, n - 1) diagVals
+                , opApply   = denseApply n lapRows
+                , opProject = Just projectZeroMean
+                }
+            bArr = listArray (0, n - 1) bs
+            cfg = SolverConfig 1e-12 (Just (max 500 (10 * n)))
+            PCGResult xPcg diags = solvePCG cfg op bArr
+            xDirect = solveDirectPseudoInverse lapRows bs
+            maxDiff = maximum (0.0 : zipWith (\a b -> abs (a - b)) (elems xPcg) xDirect)
+            scale = maximum (1.0 : map abs xDirect)
+            tol = 1e-9 * scale
+        in counterexample ("PCG vs direct Laplacian oracle mismatch: maxDiff=" ++ show maxDiff
+                           ++ ", tol=" ++ show tol ++ ", diags=" ++ show diags) $
+            solverConverged diags && maxDiff < tol
 
 tests :: IO Bool
 tests = do
@@ -104,4 +171,10 @@ tests = do
     putStrLn "  QuickCheck: SPD tridiagonal residual ||Ax - b||_inf"
     q1 <- isSuccess <$> quickCheckResult prop_spdTridiagResidual
 
-    return $ and [c1, c2, c3, c4, q1]
+    putStrLn "  QuickCheck: Independent Direct Oracle vs PCG (Dense SPD, n <= 15, tol 1e-9)"
+    q2 <- isSuccess <$> quickCheckResult prop_pcgMatchesDirectOracleSPD
+
+    putStrLn "  QuickCheck: Independent Direct Oracle vs PCG (Singular Weighted Laplacian, n <= 15, tol 1e-9)"
+    q3 <- isSuccess <$> quickCheckResult prop_pcgMatchesDirectOracleLaplacian
+
+    return $ and [c1, c2, c3, c4, q1, q2, q3]

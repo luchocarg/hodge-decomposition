@@ -1,0 +1,368 @@
+{
+  "description": "Shared CSV/TSV parser parity fixtures executed by both Haskell (test/Hodge/IO/CsvParserSpec.hs) and Node (scripts/csv-parity-test.mjs).",
+  "cases": [
+    {
+      "name": "valid_csv_header_comments_quoted_default_weight",
+      "category": "valid",
+      "delimiter": null,
+      "input": "# comment line\n\nfrom,to,score,weight\nSpain,\"Costa Rica\",7.0,\nJapan,Spain,1.0,2.5\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Costa Rica",
+          "2": "Japan",
+          "3": "Spain"
+        },
+        "rows": [
+          { "from": "Spain", "to": "Costa Rica", "value": 7.0, "weight": 1.0 },
+          { "from": "Japan", "to": "Spain", "value": 1.0, "weight": 2.5 }
+        ]
+      }
+    },
+    {
+      "name": "valid_tsv_autodetect_no_header_3cols",
+      "category": "valid",
+      "delimiter": null,
+      "input": "Japan\tGermany\t1.0\nGermany\tCosta Rica\t-2.5\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Costa Rica",
+          "2": "Germany",
+          "3": "Japan"
+        },
+        "rows": [
+          { "from": "Japan", "to": "Germany", "value": 1.0, "weight": 1.0 },
+          { "from": "Germany", "to": "Costa Rica", "value": -2.5, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "valid_explicit_comma_delimiter_with_tab_in_label",
+      "category": "valid",
+      "delimiter": ",",
+      "input": "from,to,flow,weight\nTeam\tA,Team B,3.5,2\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Team\tA",
+          "2": "Team B"
+        },
+        "rows": [
+          { "from": "Team\tA", "to": "Team B", "value": 3.5, "weight": 2.0 }
+        ]
+      }
+    },
+    {
+      "name": "valid_alternate_unicode_header_tokens",
+      "category": "valid",
+      "delimiter": null,
+      "input": "país_a,país_b,goal_diff,peso\nEspaña,México,2,1.5\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "España",
+          "2": "México"
+        },
+        "rows": [
+          { "from": "España", "to": "México", "value": 2.0, "weight": 1.5 }
+        ]
+      }
+    },
+    {
+      "name": "valid_wc2022_group_e_goal_diff_file",
+      "category": "valid",
+      "delimiter": ",",
+      "inputFile": "examples/wc2022_group_e.csv",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Costa Rica",
+          "2": "Germany",
+          "3": "Japan",
+          "4": "Spain"
+        },
+        "rows": [
+          { "from": "Japan", "to": "Germany", "value": 1.0, "weight": 1.0 },
+          { "from": "Spain", "to": "Costa Rica", "value": 7.0, "weight": 1.0 },
+          { "from": "Costa Rica", "to": "Japan", "value": 1.0, "weight": 1.0 },
+          { "from": "Spain", "to": "Germany", "value": 0.0, "weight": 1.0 },
+          { "from": "Japan", "to": "Spain", "value": 1.0, "weight": 1.0 },
+          { "from": "Germany", "to": "Costa Rica", "value": 2.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "wdl_wc2022_group_e_file",
+      "category": "wdl",
+      "delimiter": ",",
+      "inputFile": "examples/wc2022_group_e_wdl.csv",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Costa Rica",
+          "2": "Germany",
+          "3": "Japan",
+          "4": "Spain"
+        },
+        "rows": [
+          { "from": "Japan", "to": "Germany", "value": 1.0, "weight": 1.0 },
+          { "from": "Spain", "to": "Costa Rica", "value": 1.0, "weight": 1.0 },
+          { "from": "Costa Rica", "to": "Japan", "value": 1.0, "weight": 1.0 },
+          { "from": "Spain", "to": "Germany", "value": 0.0, "weight": 1.0 },
+          { "from": "Japan", "to": "Spain", "value": 1.0, "weight": 1.0 },
+          { "from": "Germany", "to": "Costa Rica", "value": 1.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "wdl_signed_plus_zero_minus_inline",
+      "category": "wdl",
+      "delimiter": null,
+      "input": "team_a,team_b,margin\nAlpha,Beta,+1\nBeta,Gamma,0\nGamma,Alpha,-1\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Alpha",
+          "2": "Beta",
+          "3": "Gamma"
+        },
+        "rows": [
+          { "from": "Alpha", "to": "Beta", "value": 1.0, "weight": 1.0 },
+          { "from": "Beta", "to": "Gamma", "value": 0.0, "weight": 1.0 },
+          { "from": "Gamma", "to": "Alpha", "value": -1.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "edge_empty_and_comments_only",
+      "category": "edge",
+      "delimiter": null,
+      "input": "\n   \n# first comment\n  # indented comment\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {},
+        "rows": []
+      }
+    },
+    {
+      "name": "edge_header_only",
+      "category": "edge",
+      "delimiter": null,
+      "input": "from,to,score,weight\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {},
+        "rows": []
+      }
+    },
+    {
+      "name": "edge_crlf_and_rfc4180_escapes_and_quoted_tab",
+      "category": "edge",
+      "delimiter": null,
+      "input": "\"A\t1, X\" , \"B \"\"quoted\"\"\" , \"+0.5\" , \"2.5\"\r\n\"  C  \",D,.25,\r\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "A\t1, X",
+          "2": "B \"quoted\"",
+          "3": "C",
+          "4": "D"
+        },
+        "rows": [
+          { "from": "A\t1, X", "to": "B \"quoted\"", "value": 0.5, "weight": 2.5 },
+          { "from": "C", "to": "D", "value": 0.25, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "edge_scientific_notation_leading_dot_and_neg_zero",
+      "category": "edge",
+      "delimiter": ",",
+      "input": "u,v,1e-3,2.5E+1\nv,w,-.5,+.25\nw,u,-0.0,1\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "u",
+          "2": "v",
+          "3": "w"
+        },
+        "rows": [
+          { "from": "u", "to": "v", "value": 0.001, "weight": 25.0 },
+          { "from": "v", "to": "w", "value": -0.5, "weight": 0.25 },
+          { "from": "w", "to": "u", "value": 0.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "edge_unicode_codepoint_label_sorting",
+      "category": "edge",
+      "delimiter": ",",
+      "input": "日本,Costa Rica,1\nEspaña,México,2\n🚀,！,3\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "Costa Rica",
+          "2": "España",
+          "3": "México",
+          "4": "日本",
+          "5": "！",
+          "6": "🚀"
+        },
+        "rows": [
+          { "from": "日本", "to": "Costa Rica", "value": 1.0, "weight": 1.0 },
+          { "from": "España", "to": "México", "value": 2.0, "weight": 1.0 },
+          { "from": "🚀", "to": "！", "value": 3.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "edge_parallel_edges_and_self_loop_at_parser_level",
+      "category": "edge",
+      "delimiter": ",",
+      "input": "A,B,1,1\nA,B,-2,3\nA,A,0,1\n",
+      "expect": {
+        "ok": true,
+        "idToLabel": {
+          "1": "A",
+          "2": "B"
+        },
+        "rows": [
+          { "from": "A", "to": "B", "value": 1.0, "weight": 1.0 },
+          { "from": "A", "to": "B", "value": -2.0, "weight": 3.0 },
+          { "from": "A", "to": "A", "value": 0.0, "weight": 1.0 }
+        ]
+      }
+    },
+    {
+      "name": "error_non_numeric_score_not_treated_as_header",
+      "category": "error",
+      "delimiter": ",",
+      "input": "Japan,Spain,notanumber\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score 'notanumber'."
+      }
+    },
+    {
+      "name": "error_non_numeric_weight_preserves_original_line_number",
+      "category": "error",
+      "delimiter": null,
+      "input": "# header comment\n\nfrom,to,score,weight\nJapan,Germany,1.0,1.0\nSpain,Germany,0.0,heavy\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 5: invalid numeric weight 'heavy'."
+      }
+    },
+    {
+      "name": "error_too_few_columns",
+      "category": "error",
+      "delimiter": ",",
+      "input": "Japan,Spain\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: expected 3 or 4 columns (from,to,value[,weight]), got 2."
+      }
+    },
+    {
+      "name": "error_too_many_columns",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,1.0,2.0,3.0\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: expected 3 or 4 columns (from,to,value[,weight]), got 5."
+      }
+    },
+    {
+      "name": "error_unterminated_quoted_field",
+      "category": "error",
+      "delimiter": ",",
+      "input": "\"Japan,Spain,1.0\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: unterminated quoted field."
+      }
+    },
+    {
+      "name": "error_unexpected_char_after_quoted_field",
+      "category": "error",
+      "delimiter": ",",
+      "input": "\"Japan\"x,Spain,1.0\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: unexpected character after quoted field."
+      }
+    },
+    {
+      "name": "error_empty_source_label",
+      "category": "error",
+      "delimiter": ",",
+      "input": ",Spain,1.0\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: source and target labels must be non-empty."
+      }
+    },
+    {
+      "name": "error_whitespace_only_quoted_target_label",
+      "category": "error",
+      "delimiter": ",",
+      "input": "Japan,\"   \",1.0\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: source and target labels must be non-empty."
+      }
+    },
+    {
+      "name": "error_reject_nan_value",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,NaN\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score 'NaN'."
+      }
+    },
+    {
+      "name": "error_reject_infinity_value",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,Infinity\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score 'Infinity'."
+      }
+    },
+    {
+      "name": "error_reject_overflow_scientific_value",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,1e400\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score '1e400'."
+      }
+    },
+    {
+      "name": "error_reject_hex_literal",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,0x10\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score '0x10'."
+      }
+    },
+    {
+      "name": "error_reject_trailing_decimal_point",
+      "category": "error",
+      "delimiter": ",",
+      "input": "A,B,1.\n",
+      "expect": {
+        "ok": false,
+        "errorMessage": "Line 1: invalid numeric value/score '1.'."
+      }
+    }
+  ]
+}

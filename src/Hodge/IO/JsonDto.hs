@@ -1,3 +1,4 @@
+{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE StrictData #-}
 
@@ -24,8 +25,25 @@ module Hodge.IO.JsonDto
     ) where
 
 import Data.Aeson
+import Data.Char (toLower)
+import Data.List (stripPrefix)
 import Data.Map.Strict (Map)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
+import GHC.Generics (Generic)
+
+-- | Shared Generic Aeson options: strips the record field prefix, lowercases
+-- the leading character, and omits 'Nothing' fields (preserving 0.2.0.0 JSON
+-- wire compatibility without hand-written boilerplate).
+dtoOptions :: String -> Options
+dtoOptions prefix = defaultOptions
+    { fieldLabelModifier = lowerFirst . stripPrefixOrSelf prefix
+    , omitNothingFields  = True
+    }
+  where
+    stripPrefixOrSelf p s = fromMaybe s (stripPrefix p s)
+    lowerFirst []         = []
+    lowerFirst (c : cs)   = toLower c : cs
 
 -- ============================================================================
 -- Unified Response Envelope
@@ -34,18 +52,14 @@ import Data.Text (Text)
 data ApiErrorDto = ApiErrorDto
     { apiErrorCode    :: !Text
     , apiErrorMessage :: !Text
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON ApiErrorDto where
-    toJSON err = object
-        [ "code"    .= apiErrorCode err
-        , "message" .= apiErrorMessage err
-        ]
+    toJSON     = genericToJSON     (dtoOptions "apiError")
+    toEncoding = genericToEncoding (dtoOptions "apiError")
 
 instance FromJSON ApiErrorDto where
-    parseJSON = withObject "ApiErrorDto" $ \v -> ApiErrorDto
-        <$> v .: "code"
-        <*> v .: "message"
+    parseJSON  = genericParseJSON  (dtoOptions "apiError")
 
 data ApiResponseDto a
     = ApiSuccess !a
@@ -53,14 +67,8 @@ data ApiResponseDto a
     deriving (Show, Eq)
 
 instance ToJSON a => ToJSON (ApiResponseDto a) where
-    toJSON (ApiSuccess res) = object
-        [ "ok"     .= True
-        , "result" .= res
-        ]
-    toJSON (ApiFailure err) = object
-        [ "ok"    .= False
-        , "error" .= err
-        ]
+    toJSON (ApiSuccess res) = object [ "ok" .= True,  "result" .= res ]
+    toJSON (ApiFailure err) = object [ "ok" .= False, "error"  .= err ]
 
 instance FromJSON a => FromJSON (ApiResponseDto a) where
     parseJSON = withObject "ApiResponseDto" $ \v -> do
@@ -79,67 +87,42 @@ data EdgeInputDto = EdgeInputDto
     , edgeInputTo     :: !Int
     , edgeInputFlow   :: !Double
     , edgeInputWeight :: !(Maybe Double)
-    } deriving (Show, Eq)
-
-instance FromJSON EdgeInputDto where
-    parseJSON = withObject "EdgeInputDto" $ \v -> EdgeInputDto
-        <$> v .: "id"
-        <*> v .: "from"
-        <*> v .: "to"
-        <*> v .: "flow"
-        <*> v .:? "weight"
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON EdgeInputDto where
-    toJSON e = object $
-        [ "id"   .= edgeInputId e
-        , "from" .= edgeInputFrom e
-        , "to"   .= edgeInputTo e
-        , "flow" .= edgeInputFlow e
-        ] ++ maybe [] (\w -> ["weight" .= w]) (edgeInputWeight e)
+    toJSON     = genericToJSON     (dtoOptions "edgeInput")
+    toEncoding = genericToEncoding (dtoOptions "edgeInput")
+
+instance FromJSON EdgeInputDto where
+    parseJSON  = genericParseJSON  (dtoOptions "edgeInput")
 
 data DecompositionRequestDto = DecompositionRequestDto
     { decompReqNodes         :: ![Int]
     , decompReqEdges         :: ![EdgeInputDto]
     , decompReqTolerance     :: !(Maybe Double)
     , decompReqMaxIterations :: !(Maybe Int)
-    } deriving (Show, Eq)
-
-instance FromJSON DecompositionRequestDto where
-    parseJSON = withObject "DecompositionRequestDto" $ \v -> DecompositionRequestDto
-        <$> v .: "nodes"
-        <*> v .: "edges"
-        <*> v .:? "tolerance"
-        <*> v .:? "maxIterations"
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON DecompositionRequestDto where
-    toJSON req = object $
-        [ "nodes" .= decompReqNodes req
-        , "edges" .= decompReqEdges req
-        ]
-        ++ maybe [] (\t -> ["tolerance" .= t]) (decompReqTolerance req)
-        ++ maybe [] (\m -> ["maxIterations" .= m]) (decompReqMaxIterations req)
+    toJSON     = genericToJSON     (dtoOptions "decompReq")
+    toEncoding = genericToEncoding (dtoOptions "decompReq")
+
+instance FromJSON DecompositionRequestDto where
+    parseJSON  = genericParseJSON  (dtoOptions "decompReq")
 
 data NodeResultDto = NodeResultDto
     { nodeResultId         :: !Int
     , nodeResultDivergence :: !Double
     , nodeResultPotential  :: !Double
     , nodeResultComponent  :: !Int
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON NodeResultDto where
-    toJSON n = object
-        [ "id"         .= nodeResultId n
-        , "divergence" .= nodeResultDivergence n
-        , "potential"  .= nodeResultPotential n
-        , "component"  .= nodeResultComponent n
-        ]
+    toJSON     = genericToJSON     (dtoOptions "nodeResult")
+    toEncoding = genericToEncoding (dtoOptions "nodeResult")
 
 instance FromJSON NodeResultDto where
-    parseJSON = withObject "NodeResultDto" $ \v -> NodeResultDto
-        <$> v .: "id"
-        <*> v .: "divergence"
-        <*> v .: "potential"
-        <*> v .: "component"
+    parseJSON  = genericParseJSON  (dtoOptions "nodeResult")
 
 data EdgeResultDto = EdgeResultDto
     { edgeResultId       :: !Int
@@ -150,49 +133,27 @@ data EdgeResultDto = EdgeResultDto
     , edgeResultGradient :: !Double
     , edgeResultCurl     :: !Double
     , edgeResultHarmonic :: !Double
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON EdgeResultDto where
-    toJSON e = object
-        [ "id"       .= edgeResultId e
-        , "from"     .= edgeResultFrom e
-        , "to"       .= edgeResultTo e
-        , "flow"     .= edgeResultFlow e
-        , "weight"   .= edgeResultWeight e
-        , "gradient" .= edgeResultGradient e
-        , "curl"     .= edgeResultCurl e
-        , "harmonic" .= edgeResultHarmonic e
-        ]
+    toJSON     = genericToJSON     (dtoOptions "edgeResult")
+    toEncoding = genericToEncoding (dtoOptions "edgeResult")
 
 instance FromJSON EdgeResultDto where
-    parseJSON = withObject "EdgeResultDto" $ \v -> EdgeResultDto
-        <$> v .: "id"
-        <*> v .: "from"
-        <*> v .: "to"
-        <*> v .: "flow"
-        <*> v .: "weight"
-        <*> v .: "gradient"
-        <*> v .: "curl"
-        <*> v .: "harmonic"
+    parseJSON  = genericParseJSON  (dtoOptions "edgeResult")
 
 data TriangleResultDto = TriangleResultDto
     { triResultNodes         :: ![Int]
     , triResultCurlPotential :: !Double
     , triResultFlowCurl      :: !Double
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON TriangleResultDto where
-    toJSON t = object
-        [ "nodes"         .= triResultNodes t
-        , "curlPotential" .= triResultCurlPotential t
-        , "flowCurl"      .= triResultFlowCurl t
-        ]
+    toJSON     = genericToJSON     (dtoOptions "triResult")
+    toEncoding = genericToEncoding (dtoOptions "triResult")
 
 instance FromJSON TriangleResultDto where
-    parseJSON = withObject "TriangleResultDto" $ \v -> TriangleResultDto
-        <$> v .: "nodes"
-        <*> v .: "curlPotential"
-        <*> v .: "flowCurl"
+    parseJSON  = genericParseJSON  (dtoOptions "triResult")
 
 data EnergyDto = EnergyDto
     { energyDtoTotal         :: !Double
@@ -202,50 +163,28 @@ data EnergyDto = EnergyDto
     , energyDtoGradientRatio :: !Double
     , energyDtoCurlRatio     :: !Double
     , energyDtoHarmonicRatio :: !Double
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON EnergyDto where
-    toJSON e = object
-        [ "total"         .= energyDtoTotal e
-        , "gradient"      .= energyDtoGradient e
-        , "curl"          .= energyDtoCurl e
-        , "harmonic"      .= energyDtoHarmonic e
-        , "gradientRatio" .= energyDtoGradientRatio e
-        , "curlRatio"     .= energyDtoCurlRatio e
-        , "harmonicRatio" .= energyDtoHarmonicRatio e
-        ]
+    toJSON     = genericToJSON     (dtoOptions "energyDto")
+    toEncoding = genericToEncoding (dtoOptions "energyDto")
 
 instance FromJSON EnergyDto where
-    parseJSON = withObject "EnergyDto" $ \v -> EnergyDto
-        <$> v .: "total"
-        <*> v .: "gradient"
-        <*> v .: "curl"
-        <*> v .: "harmonic"
-        <*> v .: "gradientRatio"
-        <*> v .: "curlRatio"
-        <*> v .: "harmonicRatio"
+    parseJSON  = genericParseJSON  (dtoOptions "energyDto")
 
 data SolverDiagnosticsDto = SolverDiagnosticsDto
     { solverDtoIterations  :: !Int
     , solverDtoConverged   :: !Bool
     , solverDtoResidualInf :: !Double
     , solverDtoResidualL2  :: !Double
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON SolverDiagnosticsDto where
-    toJSON d = object
-        [ "iterations"  .= solverDtoIterations d
-        , "converged"   .= solverDtoConverged d
-        , "residualInf" .= solverDtoResidualInf d
-        , "residualL2"  .= solverDtoResidualL2 d
-        ]
+    toJSON     = genericToJSON     (dtoOptions "solverDto")
+    toEncoding = genericToEncoding (dtoOptions "solverDto")
 
 instance FromJSON SolverDiagnosticsDto where
-    parseJSON = withObject "SolverDiagnosticsDto" $ \v -> SolverDiagnosticsDto
-        <$> v .: "iterations"
-        <*> v .: "converged"
-        <*> v .: "residualInf"
-        <*> v .: "residualL2"
+    parseJSON  = genericParseJSON  (dtoOptions "solverDto")
 
 data DecompositionDiagnosticsDto = DecompositionDiagnosticsDto
     { diagConnectedComponents :: !Int
@@ -253,24 +192,14 @@ data DecompositionDiagnosticsDto = DecompositionDiagnosticsDto
     , diagPotentialSolver     :: !SolverDiagnosticsDto
     , diagCurlSolver          :: !SolverDiagnosticsDto
     , diagOrthogonalityError  :: !Double
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON DecompositionDiagnosticsDto where
-    toJSON d = object
-        [ "connectedComponents" .= diagConnectedComponents d
-        , "triangleCount"       .= diagTriangleCount d
-        , "potentialSolver"     .= diagPotentialSolver d
-        , "curlSolver"          .= diagCurlSolver d
-        , "orthogonalityError"  .= diagOrthogonalityError d
-        ]
+    toJSON     = genericToJSON     (dtoOptions "diag")
+    toEncoding = genericToEncoding (dtoOptions "diag")
 
 instance FromJSON DecompositionDiagnosticsDto where
-    parseJSON = withObject "DecompositionDiagnosticsDto" $ \v -> DecompositionDiagnosticsDto
-        <$> v .: "connectedComponents"
-        <*> v .: "triangleCount"
-        <*> v .: "potentialSolver"
-        <*> v .: "curlSolver"
-        <*> v .: "orthogonalityError"
+    parseJSON  = genericParseJSON  (dtoOptions "diag")
 
 data DecompositionResultDto = DecompositionResultDto
     { decompResNodes          :: ![NodeResultDto]
@@ -280,27 +209,14 @@ data DecompositionResultDto = DecompositionResultDto
     , decompResIsConservative :: !Bool
     , decompResDiagnostics    :: !DecompositionDiagnosticsDto
     , decompResLabels         :: !(Maybe (Map Int Text))
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON DecompositionResultDto where
-    toJSON r = object $
-        [ "nodes"          .= decompResNodes r
-        , "edges"          .= decompResEdges r
-        , "triangles"      .= decompResTriangles r
-        , "energy"         .= decompResEnergy r
-        , "isConservative" .= decompResIsConservative r
-        , "diagnostics"    .= decompResDiagnostics r
-        ] ++ maybe [] (\lbls -> ["labels" .= lbls]) (decompResLabels r)
+    toJSON     = genericToJSON     (dtoOptions "decompRes")
+    toEncoding = genericToEncoding (dtoOptions "decompRes")
 
 instance FromJSON DecompositionResultDto where
-    parseJSON = withObject "DecompositionResultDto" $ \v -> DecompositionResultDto
-        <$> v .: "nodes"
-        <*> v .: "edges"
-        <*> v .: "triangles"
-        <*> v .: "energy"
-        <*> v .: "isConservative"
-        <*> v .: "diagnostics"
-        <*> v .:? "labels"
+    parseJSON  = genericParseJSON  (dtoOptions "decompRes")
 
 -- ============================================================================
 -- HodgeRank Request / Response DTOs
@@ -311,64 +227,42 @@ data ComparisonInputDto = ComparisonInputDto
     , compInputTo     :: !Int
     , compInputScore  :: !Double
     , compInputWeight :: !(Maybe Double)
-    } deriving (Show, Eq)
-
-instance FromJSON ComparisonInputDto where
-    parseJSON = withObject "ComparisonInputDto" $ \v -> ComparisonInputDto
-        <$> v .: "from"
-        <*> v .: "to"
-        <*> v .: "score"
-        <*> v .:? "weight"
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON ComparisonInputDto where
-    toJSON c = object $
-        [ "from"  .= compInputFrom c
-        , "to"    .= compInputTo c
-        , "score" .= compInputScore c
-        ] ++ maybe [] (\w -> ["weight" .= w]) (compInputWeight c)
+    toJSON     = genericToJSON     (dtoOptions "compInput")
+    toEncoding = genericToEncoding (dtoOptions "compInput")
+
+instance FromJSON ComparisonInputDto where
+    parseJSON  = genericParseJSON  (dtoOptions "compInput")
 
 data HodgeRankRequestDto = HodgeRankRequestDto
     { rankReqItems         :: !(Maybe [Int])
     , rankReqComparisons   :: ![ComparisonInputDto]
     , rankReqTolerance     :: !(Maybe Double)
     , rankReqMaxIterations :: !(Maybe Int)
-    } deriving (Show, Eq)
-
-instance FromJSON HodgeRankRequestDto where
-    parseJSON = withObject "HodgeRankRequestDto" $ \v -> HodgeRankRequestDto
-        <$> v .:? "items"
-        <*> v .: "comparisons"
-        <*> v .:? "tolerance"
-        <*> v .:? "maxIterations"
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON HodgeRankRequestDto where
-    toJSON req = object $
-        [ "comparisons" .= rankReqComparisons req ]
-        ++ maybe [] (\is -> ["items" .= is]) (rankReqItems req)
-        ++ maybe [] (\t -> ["tolerance" .= t]) (rankReqTolerance req)
-        ++ maybe [] (\m -> ["maxIterations" .= m]) (rankReqMaxIterations req)
+    toJSON     = genericToJSON     (dtoOptions "rankReq")
+    toEncoding = genericToEncoding (dtoOptions "rankReq")
+
+instance FromJSON HodgeRankRequestDto where
+    parseJSON  = genericParseJSON  (dtoOptions "rankReq")
 
 data RankingEntryDto = RankingEntryDto
     { rankEntryRank      :: !Int
     , rankEntryItem      :: !Int
     , rankEntryScore     :: !Double
     , rankEntryComponent :: !Int
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON RankingEntryDto where
-    toJSON r = object
-        [ "rank"      .= rankEntryRank r
-        , "item"      .= rankEntryItem r
-        , "score"     .= rankEntryScore r
-        , "component" .= rankEntryComponent r
-        ]
+    toJSON     = genericToJSON     (dtoOptions "rankEntry")
+    toEncoding = genericToEncoding (dtoOptions "rankEntry")
 
 instance FromJSON RankingEntryDto where
-    parseJSON = withObject "RankingEntryDto" $ \v -> RankingEntryDto
-        <$> v .: "rank"
-        <*> v .: "item"
-        <*> v .: "score"
-        <*> v .: "component"
+    parseJSON  = genericParseJSON  (dtoOptions "rankEntry")
 
 data HodgeRankMetricsDto = HodgeRankMetricsDto
     { hrMetricsGlobalConsistency   :: !Double
@@ -377,26 +271,14 @@ data HodgeRankMetricsDto = HodgeRankMetricsDto
     , hrMetricsTotalInconsistency  :: !Double
     , hrMetricsIsConnected         :: !Bool
     , hrMetricsConnectedComponents :: !Int
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON HodgeRankMetricsDto where
-    toJSON m = object
-        [ "globalConsistency"   .= hrMetricsGlobalConsistency m
-        , "localInconsistency"  .= hrMetricsLocalInconsistency m
-        , "globalInconsistency" .= hrMetricsGlobalInconsistency m
-        , "totalInconsistency"  .= hrMetricsTotalInconsistency m
-        , "isConnected"         .= hrMetricsIsConnected m
-        , "connectedComponents" .= hrMetricsConnectedComponents m
-        ]
+    toJSON     = genericToJSON     (dtoOptions "hrMetrics")
+    toEncoding = genericToEncoding (dtoOptions "hrMetrics")
 
 instance FromJSON HodgeRankMetricsDto where
-    parseJSON = withObject "HodgeRankMetricsDto" $ \v -> HodgeRankMetricsDto
-        <$> v .: "globalConsistency"
-        <*> v .: "localInconsistency"
-        <*> v .: "globalInconsistency"
-        <*> v .: "totalInconsistency"
-        <*> v .: "isConnected"
-        <*> v .: "connectedComponents"
+    parseJSON  = genericParseJSON  (dtoOptions "hrMetrics")
 
 data HodgeRankResultDto = HodgeRankResultDto
     { hrResRanking                  :: ![RankingEntryDto]
@@ -404,20 +286,11 @@ data HodgeRankResultDto = HodgeRankResultDto
     , hrResTopInconsistentTriangles :: ![TriangleResultDto]
     , hrResDecomposition            :: !DecompositionResultDto
     , hrResLabels                   :: !(Maybe (Map Int Text))
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
 
 instance ToJSON HodgeRankResultDto where
-    toJSON r = object $
-        [ "ranking"                  .= hrResRanking r
-        , "metrics"                  .= hrResMetrics r
-        , "topInconsistentTriangles" .= hrResTopInconsistentTriangles r
-        , "decomposition"            .= hrResDecomposition r
-        ] ++ maybe [] (\lbls -> ["labels" .= lbls]) (hrResLabels r)
+    toJSON     = genericToJSON     (dtoOptions "hrRes")
+    toEncoding = genericToEncoding (dtoOptions "hrRes")
 
 instance FromJSON HodgeRankResultDto where
-    parseJSON = withObject "HodgeRankResultDto" $ \v -> HodgeRankResultDto
-        <$> v .: "ranking"
-        <*> v .: "metrics"
-        <*> v .: "topInconsistentTriangles"
-        <*> v .: "decomposition"
-        <*> v .:? "labels"
+    parseJSON  = genericParseJSON  (dtoOptions "hrRes")
