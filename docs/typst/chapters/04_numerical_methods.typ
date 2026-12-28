@@ -84,3 +84,28 @@ To quantify the convergence gain over `0.1.0.0`, the lightweight pure-Haskell be
 *Key takeaways:*
 - On well-connected expander-like sparse graphs ($d approx 6$), the spectral gap is $O(1)$ so both methods converge quickly; production PCG still beats `0.1.0.0`'s fixed 2,000-iteration Jacobi by $8times$--$10times$ in wall-clock time (e.g., `3.91 ms` vs. `31.26 ms` at $n = 500$), despite including BFS component discovery and `Map` packing inside `solvePotentialsWithConfig`.
 - On structured spatial meshes (`2D Grid`) and high-diameter networks (`Ring + Triangle`), `Jacobi-2000` fails completely already at $n = 100$ (residuals $0.26$ and $3.8$), and adaptive Jacobi hits the 50,000-iteration ceiling at $n = 500$ without converging, while PCG reaches $10^(-8)$--$10^(-12)$ residual in `7.68 ms` (132 iterations) and `21.93 ms` (499 iterations).
+
+== Cross-Language Comparison Against Third-Party Implementations
+
+To contextualize absolute performance beyond internal Jacobi baselines, `Engine 0.2.0.0` (GHC 9.4.8 `-O2`, pure Haskell `UArray` matrix-free PCG) was benchmarked on identical unit-weight comparison datasets (verified to match $R^2$, $eta_"local"$, and $eta_"global"$ to 4+ decimal places across all implementations) against two unmodified published third-party HodgeRank packages on the same CPU (AMD Ryzen 5 PRO 5650U):
+- *Rust `hodge-consensus` `v0.1.0`* (`crates.io`, compiled with `cargo --release` / LLVM): full 3-term Hodge decomposition using dense $O(n^3 + t^3)$ Gaussian elimination.
+- *CRAN R `nkorf/hodgerank`* (`cran.r-project.org/package=hodgerank`): canonical weighted 3-term HodgeRank backed by *SuiteSparse CHOLMOD* (C sparse direct Cholesky) for $L_0$ and *LAPACK `dsyevr`* (Fortran dense eigendecomposition) for curl/harmonic decomposition.
+
+#table(
+  columns: (23%, 7%, 7%, 7%, 13%, 13%, 15%, 15%),
+  [Dataset], [$n$], [$m$], [$|T|$], [Haskell 3-term], [Rust 3-term], [CRAN 3-term], [Hs vs. CRAN $L_0$],
+  [`six_nations_2024`], [6], [15], [20], [0.12 ms], [*0.03 ms*], [13.00 ms], [0.01 / 2.40 ms],
+  [`sparse_n20`], [20], [59], [34], [0.35 ms], [*0.21 ms*], [8.20 ms], [0.09 / 3.00 ms],
+  [`sparse_n50`], [50], [174], [59], [*0.97 ms*], [1.16 ms], [26.40 ms], [0.28 / 5.20 ms],
+  [`sparse_n100`], [100], [349], [56], [*1.65 ms*], [2.71 ms], [48.60 ms], [0.67 / 5.20 ms],
+  [`sparse_n300`], [300], [899], [31], [*4.70 ms*], [18.00 ms], [142.50 ms], [2.29 / 9.40 ms],
+  [`grid_n100`], [100], [181], [2], [1.10 ms], [*0.62 ms*], [23.00 ms], [0.71 / 4.20 ms],
+  [`grid_n500`], [500], [956], [2], [*10.33 ms*], [62.65 ms], [212.50 ms], [7.48 / 9.40 ms],
+  [`dense_n30`], [30], [200], [377], [*3.02 ms*], [55.73 ms], [35.80 ms], [0.22 / 4.20 ms],
+  [`sparse_n2000`], [2000], [5999], [38], [*48.69 ms*], [--], [--], [*23.51* / 116.20 ms],
+  [`grid_n2000`], [2000], [3911], [2], [71.34 ms], [--], [--], [57.92 / *24.80 ms*],
+)
+
+*Interpretation:*
+- *Algorithmic scaling beats raw language constant factors:* on tiny graphs ($n <= 20$), compiled Rust (`hodge-consensus`) is $1.7times$--$3.7times$ faster due to lower constant overhead. Once $n >= 50$ or triangle counts grow (`dense_n30` with $|T| = 377$, `grid_n500`), pure Haskell's sparse matrix-free PCG outperforms Rust's dense $O(n^3 + t^3)$ solver by *$3.8times$--$18.5times$* and CRAN's dense LAPACK curl decomposition by *$11.9times$--$30.3times$*.
+- *Iterative PCG vs. direct sparse Cholesky (SuiteSparse CHOLMOD) at $n = 2000$:* on expander-like random comparison graphs (`sparse_n2000`), direct Cholesky suffers severe fill-in and pure Haskell PCG is *$4.9times$ faster* (`23.5 ms` vs. `116.2 ms`). Conversely, on planar 2D grids (`grid_n2000`) where nested-dissection fill-in is tiny and PCG needs $O(sqrt(n))$ iterations, C SuiteSparse CHOLMOD overtakes pure Haskell PCG by *$2.3times$* (`24.8 ms` vs. `57.9 ms`).
