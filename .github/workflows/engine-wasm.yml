@@ -59,11 +59,26 @@ jobs:
       - name: Smoke Test Compiled Engine.wasm (Node WASI)
         run: node scripts/wasm-smoke-test.mjs ./Engine.wasm
 
+      - name: Setup Typst
+        uses: typst-community/setup-typst@v4
+
+      - name: Compile Specification PDF
+        run: |
+          typst compile docs/typst/main.typ docs/typst/hodge-engine-spec.pdf
+          cp docs/typst/hodge-engine-spec.pdf ./hodge-engine-spec.pdf
+
       - name: Upload Wasm Artifact
         uses: actions/upload-artifact@v4
         with:
           name: hodge-decomposition-engine
           path: Engine.wasm
+          if-no-files-found: error
+
+      - name: Upload Specification PDF Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hodge-engine-spec-pdf
+          path: hodge-engine-spec.pdf
           if-no-files-found: error
 
       - name: Deploy Latest Release
@@ -73,6 +88,7 @@ jobs:
           repo_token: "${{ secrets.GITHUB_TOKEN }}"
           automatic_release_tag: "latest"
           prerelease: false
-          title: "WASM Engine Build"
+          title: "WASM Engine & Specification Build"
           files: |
             Engine.wasm
+            hodge-engine-spec.pdf

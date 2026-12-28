@@ -69,4 +69,4 @@ For external web apps (e.g., a separate Vercel frontend) or Node.js hosts consum
 - [Contributing & Worktree Guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 - [License (MIT)](LICENSE)
-- [Technical Specification (Typst source)](docs/typst/main.typ) — build PDF locally with `make docs` or download from GitHub Actions CI.
+- [Technical Specification (Typst source)](docs/typst/main.typ) — view compiled PDF via [GitHub Pages](https://luchocarg.github.io/hodge-decomposition/hodge-engine-spec.pdf), download from the [`latest` GitHub Release](https://github.com/luchocarg/hodge-decomposition/releases/download/latest/hodge-engine-spec.pdf), or build locally with `make docs`.

@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -35,6 +36,8 @@ jobs:
   docs:
     name: Build Typst Specification PDF
     runs-on: ubuntu-latest
+    outputs:
+      exists: ${{ steps.check_typst.outputs.exists }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,3 +65,55 @@ jobs:
           name: hodge-engine-spec-pdf
           path: docs/typst/hodge-engine-spec.pdf
           if-no-files-found: error
+
+  deploy-docs:
+    name: Publish Specification PDF to GitHub Pages
+    needs: docs
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.docs.outputs.exists == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download specification PDF
+        uses: actions/download-artifact@v4
+        with:
+          name: hodge-engine-spec-pdf
+          path: _site
+
+      - name: Prepare GitHub Pages site
+        run: |
+          test -f _site/hodge-engine-spec.pdf
+          touch _site/.nojekyll
+          cat <<'EOF' > _site/index.html
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta http-equiv="refresh" content="0; url=hodge-engine-spec.pdf" />
+              <title>Hodge-Decomposition Engine Specification</title>
+            </head>
+            <body>
+              <p>Redirecting to <a href="hodge-engine-spec.pdf">hodge-engine-spec.pdf</a>...</p>
+            </body>
+          </html>
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
