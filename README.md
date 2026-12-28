@@ -38,12 +38,13 @@ src/
   Hodge/Math/              Discrete calculus operators, linear solver, decomposition
   Hodge/Rank/              HodgeRank statistical ranking (Hodge.Rank.HodgeRank)
   Hodge/Graph/             Spanning-tree and tree-path utilities
-  Hodge/IO/                JSON DTOs, mappers, text parser, and API boundary
+  Hodge/IO/                JSON DTOs, mappers, text & CSV/TSV parsers, FFI, and API
 app/
   wasm/Main.hs             WASM FFI entry point (exe:Engine)
   cli/Main.hs              Native CLI entry point (exe:hodge-cli)
+sdk/                       Framework-agnostic JS/TS WASM client SDK for external web apps
 test/                      QuickCheck and deterministic specs mirroring src/
-examples/                  Sample JSON and text graph inputs
+examples/                  Sample JSON, CSV, and text graph inputs
 docs/typst/                Technical specification in Typst (single source of truth)
 ```
 
@@ -55,9 +56,14 @@ Target `0.2.0.0` fixtures ready for testing the decomposition and HodgeRank pipe
 - [examples/condorcet_triangle.json](examples/condorcet_triangle.json) — 3-cycle local inconsistency (100% curl)
 - [examples/harmonic_4cycle.json](examples/harmonic_4cycle.json) — Chordless 4-cycle (100% harmonic)
 - [examples/hodgerank_tournament.json](examples/hodgerank_tournament.json) — Pairwise comparisons for HodgeRank
-- [examples/wc2022_group_e.json](examples/wc2022_group_e.json) — Real-world HodgeRank: FIFA World Cup 2022 Group E (54.5% Condorcet curl)
-- [examples/six_nations_2024.json](examples/six_nations_2024.json) — Real-world HodgeRank: 2024 Six Nations Championship ($K_6$, 20 triangles)
+- [examples/wc2022_group_e.json](examples/wc2022_group_e.json) / [wc2022_group_e.csv](examples/wc2022_group_e.csv) — Real-world HodgeRank: FIFA World Cup 2022 Group E (goal diff: 54.5% Condorcet curl)
+- [examples/wc2022_group_e_wdl.csv](examples/wc2022_group_e_wdl.csv) — FIFA World Cup 2022 Group E encoded as Win/Draw/Loss (`Japan` #1 contrast)
+- [examples/six_nations_2024.json](examples/six_nations_2024.json) / [six_nations_2024.csv](examples/six_nations_2024.csv) — Real-world HodgeRank: 2024 Six Nations Championship ($K_6$, 20 triangles)
 - [examples/sample.graph](examples/sample.graph) — Text syntax (`u -> v : flow`)
+
+## JS/TS Client SDK (`sdk/`)
+
+For external web apps (e.g., a separate Vercel frontend) or Node.js hosts consuming `Engine.wasm`, see [sdk/README.md](sdk/README.md) (`sdk/hodge-wasm.js`, `sdk/hodge-wasm.d.ts`, `sdk/csv-parser.js`).
 
 ## Documentation & Metadata
 

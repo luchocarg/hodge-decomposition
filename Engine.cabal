@@ -23,6 +23,7 @@ library
       Hodge.Graph.SpanningTree
       Hodge.Graph.TreePath
       Hodge.IO.Api
+      Hodge.IO.CsvParser
       Hodge.IO.Ffi
       Hodge.IO.JsonDto
       Hodge.IO.Mappers
@@ -102,6 +103,7 @@ test-suite Engine-test
       Hodge.Domain.ValidationSpec
       Hodge.Graph.SpanningTreeSpec
       Hodge.Graph.TreePathSpec
+      Hodge.IO.CsvParserSpec
       Hodge.IO.FfiSpec
       Hodge.IO.IntegrationSpec
       Hodge.IO.MappersSpec

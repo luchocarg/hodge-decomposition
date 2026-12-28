@@ -24,6 +24,7 @@ module Hodge.IO.JsonDto
     ) where
 
 import Data.Aeson
+import Data.Map.Strict (Map)
 import Data.Text (Text)
 
 -- ============================================================================
@@ -278,17 +279,18 @@ data DecompositionResultDto = DecompositionResultDto
     , decompResEnergy         :: !EnergyDto
     , decompResIsConservative :: !Bool
     , decompResDiagnostics    :: !DecompositionDiagnosticsDto
+    , decompResLabels         :: !(Maybe (Map Int Text))
     } deriving (Show, Eq)
 
 instance ToJSON DecompositionResultDto where
-    toJSON r = object
+    toJSON r = object $
         [ "nodes"          .= decompResNodes r
         , "edges"          .= decompResEdges r
         , "triangles"      .= decompResTriangles r
         , "energy"         .= decompResEnergy r
         , "isConservative" .= decompResIsConservative r
         , "diagnostics"    .= decompResDiagnostics r
-        ]
+        ] ++ maybe [] (\lbls -> ["labels" .= lbls]) (decompResLabels r)
 
 instance FromJSON DecompositionResultDto where
     parseJSON = withObject "DecompositionResultDto" $ \v -> DecompositionResultDto
@@ -298,6 +300,7 @@ instance FromJSON DecompositionResultDto where
         <*> v .: "energy"
         <*> v .: "isConservative"
         <*> v .: "diagnostics"
+        <*> v .:? "labels"
 
 -- ============================================================================
 -- HodgeRank Request / Response DTOs
@@ -400,15 +403,16 @@ data HodgeRankResultDto = HodgeRankResultDto
     , hrResMetrics                  :: !HodgeRankMetricsDto
     , hrResTopInconsistentTriangles :: ![TriangleResultDto]
     , hrResDecomposition            :: !DecompositionResultDto
+    , hrResLabels                   :: !(Maybe (Map Int Text))
     } deriving (Show, Eq)
 
 instance ToJSON HodgeRankResultDto where
-    toJSON r = object
+    toJSON r = object $
         [ "ranking"                  .= hrResRanking r
         , "metrics"                  .= hrResMetrics r
         , "topInconsistentTriangles" .= hrResTopInconsistentTriangles r
         , "decomposition"            .= hrResDecomposition r
-        ]
+        ] ++ maybe [] (\lbls -> ["labels" .= lbls]) (hrResLabels r)
 
 instance FromJSON HodgeRankResultDto where
     parseJSON = withObject "HodgeRankResultDto" $ \v -> HodgeRankResultDto
@@ -416,3 +420,4 @@ instance FromJSON HodgeRankResultDto where
         <*> v .: "metrics"
         <*> v .: "topInconsistentTriangles"
         <*> v .: "decomposition"
+        <*> v .:? "labels"

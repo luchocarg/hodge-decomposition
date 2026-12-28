@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Labeled CSV/TSV support (`Hodge.IO.CsvParser`, `Hodge.IO.Api`, `hodge-cli`):** parses delimited `from,to,score[,weight]` tables with arbitrary string labels, deterministic sorted `label <-> 1..n` mapping, optional `"labels"` map on JSON responses (100% backward-compatible with `0.2.0.0`), and `--csv` / `--tsv` flags on `hodge-cli decompose` and `hodge-cli rank`.
+- **Real-world labeled CSV fixtures (`examples/`):** `wc2022_group_e.csv`, `wc2022_group_e_wdl.csv` (Goal Diff vs. Win/Draw/Loss contrast), and `six_nations_2024.csv`.
+- **Standalone JS/TS WASM Client SDK (`sdk/`):** framework-agnostic `hodge-wasm.js`, TypeScript declarations `hodge-wasm.d.ts`, and matching `csv-parser.js` ready for consumption by external web/Vercel frontends.
+
 ## [0.2.0.0] — 2026-12-27
 
 ### Added

@@ -1,0 +1,10 @@
+# FIFA World Cup 2022 — Group E (Win / Draw / Loss: +1 / 0 / -1)
+# Same 6 matches encoded by match outcome rather than goal differential:
+# Japan rises to #1 while the Condorcet cycle (Japan -> Spain -> Costa Rica -> Japan) persists.
+from,to,score,weight
+Japan,Germany,1.0,1.0
+Spain,Costa Rica,1.0,1.0
+Costa Rica,Japan,1.0,1.0
+Spain,Germany,0.0,1.0
+Japan,Spain,1.0,1.0
+Germany,Costa Rica,1.0,1.0

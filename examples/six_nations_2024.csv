@@ -1,0 +1,17 @@
+# 2024 Six Nations Rugby Championship (all 15 matches, point differentials)
+from,to,score,weight
+Ireland,France,21.0,1.0
+England,Italy,3.0,1.0
+Scotland,Wales,1.0,1.0
+France,Scotland,4.0,1.0
+England,Wales,2.0,1.0
+Ireland,Italy,36.0,1.0
+Ireland,Wales,24.0,1.0
+Scotland,England,9.0,1.0
+France,Italy,0.0,1.0
+Italy,Scotland,2.0,1.0
+England,Ireland,1.0,1.0
+France,Wales,4.0,1.0
+Italy,Wales,3.0,1.0
+Ireland,Scotland,4.0,1.0
+France,England,2.0,1.0

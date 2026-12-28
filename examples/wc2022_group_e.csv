@@ -1,0 +1,10 @@
+# FIFA World Cup 2022 — Group E (Goal Differentials)
+# Japan beat Germany (2-1) and Spain (2-1) but lost to Costa Rica (0-1);
+# Spain beat Costa Rica (7-0) and drew Germany (1-1); Germany beat Costa Rica (4-2).
+from,to,score,weight
+Japan,Germany,1.0,1.0
+Spain,Costa Rica,7.0,1.0
+Costa Rica,Japan,1.0,1.0
+Spain,Germany,0.0,1.0
+Japan,Spain,1.0,1.0
+Germany,Costa Rica,2.0,1.0

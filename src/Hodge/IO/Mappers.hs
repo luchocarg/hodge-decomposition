@@ -139,6 +139,7 @@ toDecompositionResultDto res = Dto.DecompositionResultDto
         , Dto.diagCurlSolver          = toSolverDiagDto (Dom.curlDiagnostics res)
         , Dto.diagOrthogonalityError  = Dom.orthogonalityError res
         }
+    , Dto.decompResLabels         = Nothing
     }
 
 toHodgeRankResultDto :: Dom.HodgeRankResult -> Dto.HodgeRankResultDto
@@ -147,6 +148,7 @@ toHodgeRankResultDto res = Dto.HodgeRankResultDto
     , Dto.hrResMetrics                  = toMetricsDto (Dom.hodgeMetrics res)
     , Dto.hrResTopInconsistentTriangles = map toTriangleDto (Dom.topInconsistentTriangles res)
     , Dto.hrResDecomposition            = toDecompositionResultDto (Dom.hodgeDecomposition res)
+    , Dto.hrResLabels                   = Nothing
     }
 
 toNodeDto :: Dom.CalculatedNodeResult -> Dto.NodeResultDto
